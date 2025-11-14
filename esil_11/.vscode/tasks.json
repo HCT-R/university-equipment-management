@@ -1,0 +1,69 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Запуск Dev сервера (Backend + Frontend)",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "dev"],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Запуск только Backend",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "server:dev"],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "Запуск только Frontend",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "client:dev"],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "Установить все зависимости",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "install:all"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Prisma: Миграция БД",
+      "type": "shell",
+      "command": "cd server && npm run prisma:migrate",
+      "problemMatcher": []
+    },
+    {
+      "label": "Prisma Studio",
+      "type": "shell",
+      "command": "cd server && npm run prisma:studio",
+      "problemMatcher": [],
+      "isBackground": true
+    },
+    {
+      "label": "Build проекта",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "build"],
+      "problemMatcher": []
+    }
+  ]
+}

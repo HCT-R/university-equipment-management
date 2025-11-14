@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Employee {
+  id           String      @id @default(uuid())
+  firstName    String
+  lastName     String
+  middleName   String?
+  position     String
+  department   String
+  phone        String?
+  email        String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  equipment    Equipment[]
+  actsReceived Act[]       @relation("ActReceiver")
+
+  @@map("employees")
+}
+
+model Equipment {
+  id             String          @id @default(uuid())
+  inventoryNumber String         @unique
+  name           String
+  type           EquipmentType
+  model          String?
+  serialNumber   String?
+  manufacturer   String?
+  purchaseDate   DateTime?
+  price          Float?
+  status         EquipmentStatus @default(AVAILABLE)
+  description    String?
+  assignedToId   String?
+  assignedTo     Employee?       @relation(fields: [assignedToId], references: [id])
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  history        EquipmentHistory[]
+  acts           ActEquipment[]
+
+  @@map("equipment")
+}
+
+model EquipmentHistory {
+  id          String    @id @default(uuid())
+  equipmentId String
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  action      String
+  description String?
+  performedBy String
+  createdAt   DateTime  @default(now())
+
+  @@map("equipment_history")
+}
+
+model Act {
+  id          String         @id @default(uuid())
+  actNumber   String         @unique
+  actType     ActType
+  actDate     DateTime
+  receiverId  String
+  receiver    Employee       @relation("ActReceiver", fields: [receiverId], references: [id])
+  notes       String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  equipment   ActEquipment[]
+
+  @@map("acts")
+}
+
+model ActEquipment {
+  id          String    @id @default(uuid())
+  actId       String
+  act         Act       @relation(fields: [actId], references: [id], onDelete: Cascade)
+  equipmentId String
+  equipment   Equipment @relation(fields: [equipmentId], references: [id])
+  quantity    Int       @default(1)
+  notes       String?
+
+  @@map("act_equipment")
+}
+
+enum Role {
+  USER
+  ADMIN
+  MANAGER
+}
+
+enum EquipmentType {
+  LAPTOP
+  DESKTOP
+  MONITOR
+  PRINTER
+  SCANNER
+  PROJECTOR
+  SERVER
+  ROUTER
+  SWITCH
+  UPS
+  OTHER
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  IN_USE
+  IN_REPAIR
+  RETIRED
+  LOST
+}
+
+enum ActType {
+  TRANSFER
+  RETURN
+  WRITE_OFF
+  REPAIR
+}

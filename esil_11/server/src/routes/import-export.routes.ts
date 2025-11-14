@@ -1,0 +1,287 @@
+import { Router, Request, Response } from 'express';
+import multer from 'multer';
+import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
+import Docxtemplater from 'docxtemplater';
+import PizZip from 'pizzip';
+import fs from 'fs';
+import path from 'path';
+import { prisma } from '../index';
+import { authMiddleware } from '../middleware/auth.middleware';
+
+const router = Router();
+const upload = multer({ dest: 'uploads/' });
+
+router.use(authMiddleware);
+
+// Импорт оборудования из Excel
+router.post('/equipment/import', upload.single('file'), async (req: Request, res: Response) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Файл не предоставлен' });
+    }
+
+    const workbook = XLSX.readFile(req.file.path);
+    const sheetName = workbook.SheetNames[0];
+    const worksheet = workbook.Sheets[sheetName];
+    const data: any[] = XLSX.utils.sheet_to_json(worksheet);
+
+    const imported = [];
+    
+    for (const row of data) {
+      try {
+        const equipment = await prisma.equipment.create({
+          data: {
+            inventoryNumber: row['Инвентарный номер'] || row['inventoryNumber'],
+            name: row['Название'] || row['name'],
+            type: row['Тип'] || row['type'] || 'OTHER',
+            model: row['Модель'] || row['model'],
+            serialNumber: row['Серийный номер'] || row['serialNumber'],
+            manufacturer: row['Производитель'] || row['manufacturer'],
+            purchaseDate: row['Дата покупки'] ? new Date(row['Дата покупки']) : undefined,
+            price: row['Цена'] || row['price'],
+            status: row['Статус'] || row['status'] || 'AVAILABLE',
+            description: row['Описание'] || row['description'],
+          },
+        });
+        imported.push(equipment);
+      } catch (error) {
+        console.error(`Ошибка импорта строки:`, error);
+      }
+    }
+
+    // Удалить загруженный файл
+    fs.unlinkSync(req.file.path);
+
+    res.json({ message: `Импортировано ${imported.length} записей`, data: imported });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Ошибка при импорте' });
+  }
+});
+
+// Экспорт оборудования в Excel
+router.get('/equipment/export', async (req: Request, res: Response) => {
+  try {
+    const equipment = await prisma.equipment.findMany({
+      include: {
+        assignedTo: true,
+      },
+    });
+
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Оборудование');
+
+    // Заголовки
+    worksheet.columns = [
+      { header: 'Инвентарный номер', key: 'inventoryNumber', width: 20 },
+      { header: 'Название', key: 'name', width: 30 },
+      { header: 'Тип', key: 'type', width: 15 },
+      { header: 'Модель', key: 'model', width: 20 },
+      { header: 'Серийный номер', key: 'serialNumber', width: 20 },
+      { header: 'Производитель', key: 'manufacturer', width: 20 },
+      { header: 'Дата покупки', key: 'purchaseDate', width: 15 },
+      { header: 'Цена', key: 'price', width: 12 },
+      { header: 'Статус', key: 'status', width: 15 },
+      { header: 'Закреплен за', key: 'assignedTo', width: 30 },
+      { header: 'Описание', key: 'description', width: 40 },
+    ];
+
+    // Стилизация заголовков
+    worksheet.getRow(1).font = { bold: true };
+    worksheet.getRow(1).fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFE0E0E0' },
+    };
+
+    // Данные
+    equipment.forEach((item) => {
+      worksheet.addRow({
+        inventoryNumber: item.inventoryNumber,
+        name: item.name,
+        type: item.type,
+        model: item.model,
+        serialNumber: item.serialNumber,
+        manufacturer: item.manufacturer,
+        purchaseDate: item.purchaseDate ? new Date(item.purchaseDate).toLocaleDateString('ru-RU') : '',
+        price: item.price,
+        status: item.status,
+        assignedTo: item.assignedTo ? `${item.assignedTo.firstName} ${item.assignedTo.lastName}` : '',
+        description: item.description,
+      });
+    });
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename=equipment.xlsx');
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Ошибка при экспорте' });
+  }
+});
+
+// Экспорт акта в Word
+router.get('/act/:id/export', async (req: Request, res: Response) => {
+  try {
+    const act = await prisma.act.findUnique({
+      where: { id: req.params.id },
+      include: {
+        receiver: true,
+        equipment: {
+          include: {
+            equipment: true,
+          },
+        },
+      },
+    });
+
+    if (!act) {
+      return res.status(404).json({ error: 'Акт не найден' });
+    }
+
+    // Шаблон Word
+    const templatePath = path.join(__dirname, '../../templates/act-template.docx');
+    
+    // Проверяем существование шаблона, если нет - создаем простой документ
+    if (!fs.existsSync(templatePath)) {
+      return res.status(500).json({ error: 'Шаблон акта не найден' });
+    }
+
+    const content = fs.readFileSync(templatePath, 'binary');
+    const zip = new PizZip(content);
+    const doc = new Docxtemplater(zip, {
+      paragraphLoop: true,
+      linebreaks: true,
+    });
+
+    // Данные для шаблона
+    doc.render({
+      actNumber: act.actNumber,
+      actDate: new Date(act.actDate).toLocaleDateString('ru-RU'),
+      actType: act.actType,
+      receiverName: `${act.receiver.firstName} ${act.receiver.lastName}`,
+      receiverPosition: act.receiver.position,
+      receiverDepartment: act.receiver.department,
+      equipment: act.equipment.map((item) => ({
+        name: item.equipment.name,
+        inventoryNumber: item.equipment.inventoryNumber,
+        model: item.equipment.model,
+        serialNumber: item.equipment.serialNumber,
+        quantity: item.quantity,
+        notes: item.notes,
+      })),
+      notes: act.notes,
+      currentDate: new Date().toLocaleDateString('ru-RU'),
+    });
+
+    const buf = doc.getZip().generate({ type: 'nodebuffer' });
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    res.setHeader('Content-Disposition', `attachment; filename=act-${act.actNumber}.docx`);
+    res.send(buf);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Ошибка при экспорте акта' });
+  }
+});
+
+// Импорт сотрудников из Excel
+router.post('/employees/import', upload.single('file'), async (req: Request, res: Response) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Файл не предоставлен' });
+    }
+
+    const workbook = XLSX.readFile(req.file.path);
+    const sheetName = workbook.SheetNames[0];
+    const worksheet = workbook.Sheets[sheetName];
+    const data: any[] = XLSX.utils.sheet_to_json(worksheet);
+
+    const imported = [];
+    
+    for (const row of data) {
+      try {
+        const employee = await prisma.employee.create({
+          data: {
+            firstName: row['Имя'] || row['firstName'],
+            lastName: row['Фамилия'] || row['lastName'],
+            middleName: row['Отчество'] || row['middleName'],
+            position: row['Должность'] || row['position'],
+            department: row['Подразделение'] || row['department'],
+            phone: row['Телефон'] || row['phone'],
+            email: row['Email'] || row['email'],
+          },
+        });
+        imported.push(employee);
+      } catch (error) {
+        console.error(`Ошибка импорта строки:`, error);
+      }
+    }
+
+    fs.unlinkSync(req.file.path);
+
+    res.json({ message: `Импортировано ${imported.length} сотрудников`, data: imported });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Ошибка при импорте сотрудников' });
+  }
+});
+
+// Экспорт сотрудников в Excel
+router.get('/employees/export', async (req: Request, res: Response) => {
+  try {
+    const employees = await prisma.employee.findMany({
+      include: {
+        equipment: true,
+      },
+    });
+
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Сотрудники');
+
+    worksheet.columns = [
+      { header: 'Фамилия', key: 'lastName', width: 20 },
+      { header: 'Имя', key: 'firstName', width: 20 },
+      { header: 'Отчество', key: 'middleName', width: 20 },
+      { header: 'Должность', key: 'position', width: 25 },
+      { header: 'Подразделение', key: 'department', width: 30 },
+      { header: 'Телефон', key: 'phone', width: 15 },
+      { header: 'Email', key: 'email', width: 25 },
+      { header: 'Количество техники', key: 'equipmentCount', width: 20 },
+    ];
+
+    worksheet.getRow(1).font = { bold: true };
+    worksheet.getRow(1).fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFE0E0E0' },
+    };
+
+    employees.forEach((employee) => {
+      worksheet.addRow({
+        lastName: employee.lastName,
+        firstName: employee.firstName,
+        middleName: employee.middleName,
+        position: employee.position,
+        department: employee.department,
+        phone: employee.phone,
+        email: employee.email,
+        equipmentCount: employee.equipment.length,
+      });
+    });
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename=employees.xlsx');
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Ошибка при экспорте сотрудников' });
+  }
+});
+
+export default router;

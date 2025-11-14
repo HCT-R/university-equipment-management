@@ -1,0 +1,68 @@
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: '/api',
+});
+
+// Добавить токен к каждому запросу
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+export const authAPI = {
+  login: (email: string, password: string) =>
+    api.post('/auth/login', { email, password }),
+  register: (data: any) => api.post('/auth/register', data),
+};
+
+export const equipmentAPI = {
+  getAll: (params?: any) => api.get('/equipment', { params }),
+  getById: (id: string) => api.get(`/equipment/${id}`),
+  create: (data: any) => api.post('/equipment', data),
+  update: (id: string, data: any) => api.put(`/equipment/${id}`, data),
+  delete: (id: string) => api.delete(`/equipment/${id}`),
+  assign: (id: string, employeeId: string) =>
+    api.post(`/equipment/${id}/assign`, { employeeId }),
+  unassign: (id: string) => api.post(`/equipment/${id}/unassign`),
+};
+
+export const employeeAPI = {
+  getAll: () => api.get('/employees'),
+  getById: (id: string) => api.get(`/employees/${id}`),
+  create: (data: any) => api.post('/employees', data),
+  update: (id: string, data: any) => api.put(`/employees/${id}`, data),
+  delete: (id: string) => api.delete(`/employees/${id}`),
+};
+
+export const actAPI = {
+  getAll: () => api.get('/acts'),
+  getById: (id: string) => api.get(`/acts/${id}`),
+  create: (data: any) => api.post('/acts', data),
+  update: (id: string, data: any) => api.put(`/acts/${id}`, data),
+  delete: (id: string) => api.delete(`/acts/${id}`),
+  exportWord: (id: string) =>
+    api.get(`/import-export/act/${id}/export`, { responseType: 'blob' }),
+};
+
+export const importExportAPI = {
+  importEquipment: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post('/import-export/equipment/import', formData);
+  },
+  exportEquipment: () =>
+    api.get('/import-export/equipment/export', { responseType: 'blob' }),
+  importEmployees: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post('/import-export/employees/import', formData);
+  },
+  exportEmployees: () =>
+    api.get('/import-export/employees/export', { responseType: 'blob' }),
+};
+
+export default api;

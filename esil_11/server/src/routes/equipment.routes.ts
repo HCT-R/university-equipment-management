@@ -67,8 +67,8 @@ router.post('/', async (req, res) => {
       data: {
         equipmentId: equipment.id,
         action: 'CREATED',
-        description: 'Оборудование добавлено в систему',
-        performedBy: 'System',
+        date: new Date(),
+        notes: 'Оборудование добавлено в систему',
       },
     });
     
@@ -86,13 +86,13 @@ router.put('/:id', async (req, res) => {
       data: req.body,
     });
     
-    // Добавить запись в историю
+    // Добавить запись в историю об обновлении
     await prisma.equipmentHistory.create({
       data: {
         equipmentId: equipment.id,
         action: 'UPDATED',
-        description: 'Информация об оборудовании обновлена',
-        performedBy: 'System',
+        date: new Date(),
+        notes: 'Информация об оборудовании обновлена',
       },
     });
     
@@ -119,16 +119,14 @@ router.post('/:id/assign', async (req, res) => {
     });
     
     // Добавить запись в историю
-    await prisma.equipmentHistory.create({
-      data: {
-        equipmentId: equipment.id,
-        action: 'ASSIGNED',
-        description: `Оборудование назначено ${equipment.assignedTo?.firstName} ${equipment.assignedTo?.lastName}`,
-        performedBy: 'System',
-      },
-    });
-    
-    res.json(equipment);
+      await prisma.equipmentHistory.create({
+        data: {
+          equipmentId: equipment.id,
+          action: 'ASSIGNED',
+          date: new Date(),
+          notes: `Оборудование назначено ${equipment.assignedTo?.firstName} ${equipment.assignedTo?.lastName}`,
+        },
+      });    res.json(equipment);
   } catch (error) {
     res.status(500).json({ error: 'Ошибка при назначении оборудования' });
   }
@@ -150,8 +148,8 @@ router.post('/:id/unassign', async (req, res) => {
       data: {
         equipmentId: equipment.id,
         action: 'UNASSIGNED',
-        description: 'Оборудование освобождено',
-        performedBy: 'System',
+        date: new Date(),
+        notes: 'Оборудование освобождено',
       },
     });
     

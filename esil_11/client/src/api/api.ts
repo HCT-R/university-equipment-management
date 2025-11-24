@@ -66,3 +66,13 @@ export const importExportAPI = {
 };
 
 export default api;
+
+// Удобные обёртки для компонентов
+export { api }; // экспортируем сам экземпляр
+
+export const getEquipment = () => equipmentAPI.getAll();
+export const getEmployees = () => employeeAPI.getAll();
+export const getActs = () => actAPI.getAll();
+export const createAct = (data: any) => actAPI.create(data);
+export const exportActWord = (id: string) => actAPI.exportWord(id);
+

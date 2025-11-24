@@ -56,9 +56,18 @@ router.post('/', async (req, res) => {
   try {
     const { actNumber, actType, actDate, receiverId, notes, equipment } = req.body;
     
+    // Генерация номера акта, если не указан
+    let finalActNumber = actNumber;
+    if (!finalActNumber) {
+      const lastAct = await prisma.act.findFirst({
+        orderBy: { createdAt: 'desc' },
+      });
+      finalActNumber = lastAct ? `${parseInt(lastAct.actNumber) + 1}` : '1';
+    }
+    
     const act = await prisma.act.create({
       data: {
-        actNumber,
+        actNumber: finalActNumber,
         actType,
         actDate: new Date(actDate),
         receiverId,
@@ -81,7 +90,7 @@ router.post('/', async (req, res) => {
       },
     });
     
-    // Обновить статус оборудования
+    // Обновить статус оборудования и создать историю
     for (const item of equipment) {
       if (actType === 'TRANSFER') {
         await prisma.equipment.update({
@@ -95,9 +104,67 @@ router.post('/', async (req, res) => {
         await prisma.equipmentHistory.create({
           data: {
             equipmentId: item.equipmentId,
-            action: 'TRANSFERRED',
-            description: `Передано по акту ${actNumber}`,
-            performedBy: 'System',
+            actId: act.id,
+            action: 'TRANSFER',
+            performedById: receiverId,
+            date: new Date(actDate),
+            notes: `Передано по акту ${finalActNumber}`,
+          },
+        });
+      } else if (actType === 'RETURN') {
+        await prisma.equipment.update({
+          where: { id: item.equipmentId },
+          data: {
+            assignedToId: null,
+            status: 'AVAILABLE',
+          },
+        });
+        
+        await prisma.equipmentHistory.create({
+          data: {
+            equipmentId: item.equipmentId,
+            actId: act.id,
+            action: 'RETURN',
+            performedById: receiverId,
+            date: new Date(actDate),
+            notes: `Возвращено по акту ${finalActNumber}`,
+          },
+        });
+      } else if (actType === 'WRITE_OFF') {
+        await prisma.equipment.update({
+          where: { id: item.equipmentId },
+          data: {
+            assignedToId: null,
+            status: 'RETIRED',
+          },
+        });
+        
+        await prisma.equipmentHistory.create({
+          data: {
+            equipmentId: item.equipmentId,
+            actId: act.id,
+            action: 'WRITE_OFF',
+            performedById: receiverId,
+            date: new Date(actDate),
+            notes: `Списано по акту ${finalActNumber}`,
+          },
+        });
+      } else if (actType === 'REPAIR') {
+        await prisma.equipment.update({
+          where: { id: item.equipmentId },
+          data: {
+            status: 'IN_REPAIR',
+          },
+        });
+        
+        await prisma.equipmentHistory.create({
+          data: {
+            equipmentId: item.equipmentId,
+            actId: act.id,
+            action: 'REPAIR',
+            performedById: receiverId,
+            date: new Date(actDate),
+            notes: `Отправлено в ремонт по акту ${finalActNumber}`,
           },
         });
       }

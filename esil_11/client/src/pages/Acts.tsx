@@ -1,8 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { actAPI } from '../api/api';
+import { ActModal } from '../components/ActModal';
 
 export default function Acts() {
-  const { data: acts, isLoading } = useQuery({
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  
+  const { data: acts, isLoading, refetch } = useQuery({
     queryKey: ['acts'],
     queryFn: () => actAPI.getAll().then((res) => res.data),
   });
@@ -22,13 +26,25 @@ export default function Acts() {
     }
   };
 
+  const getActTypeLabel = (type: string) => {
+    const labels: any = {
+      TRANSFER: 'Передача',
+      RETURN: 'Возврат',
+      WRITE_OFF: 'Списание',
+      REPAIR: 'Ремонт',
+    };
+    return labels[type] || type;
+  };
+
   if (isLoading) return <div className="loading">Загрузка...</div>;
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
         <h1>Акты передачи</h1>
-        <button className="btn btn-primary">➕ Создать акт</button>
+        <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
+          ➕ Создать акт
+        </button>
       </div>
 
       <div className="card">
@@ -47,7 +63,7 @@ export default function Acts() {
             {acts?.map((act: any) => (
               <tr key={act.id}>
                 <td>{act.actNumber}</td>
-                <td>{act.actType}</td>
+                <td>{getActTypeLabel(act.actType)}</td>
                 <td>{new Date(act.actDate).toLocaleDateString('ru-RU')}</td>
                 <td>
                   {act.receiver.firstName} {act.receiver.lastName}
@@ -67,6 +83,12 @@ export default function Acts() {
           </tbody>
         </table>
       </div>
+
+      <ActModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={() => refetch()}
+      />
     </div>
   );
 }

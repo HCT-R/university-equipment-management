@@ -60,13 +60,15 @@ model Equipment {
 }
 
 model EquipmentHistory {
-  id          String    @id @default(uuid())
-  equipmentId String
-  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
-  action      String
-  description String?
-  performedBy String
-  createdAt   DateTime  @default(now())
+  id            String    @id @default(uuid())
+  equipmentId   String
+  equipment     Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  actId         String?
+  action        String
+  performedById String?
+  date          DateTime  @default(now())
+  notes         String?
+  createdAt     DateTime  @default(now())
 
   @@map("equipment_history")
 }

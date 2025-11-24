@@ -157,24 +157,45 @@ router.get('/act/:id/export', async (req: Request, res: Response) => {
       linebreaks: true,
     });
 
-    // Данные для шаблона
+    // Функция для получения месяца прописью
+    const getMonthName = (date: Date) => {
+      const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+                      'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+      return months[date.getMonth()];
+    };
+
+    const actDate = new Date(act.actDate);
+    const currentDate = new Date();
+
+    // Данные для шаблона в формате как в вашем акте
     doc.render({
       actNumber: act.actNumber,
-      actDate: new Date(act.actDate).toLocaleDateString('ru-RU'),
-      actType: act.actType,
-      receiverName: `${act.receiver.firstName} ${act.receiver.lastName}`,
+      actDay: actDate.getDate(),
+      actMonth: getMonthName(actDate),
+      actYear: actDate.getFullYear(),
+      actType: act.actType === 'TRANSFER' ? 'передачи' : act.actType === 'RETURN' ? 'возврата' : 'списания',
+      fromDepartment: 'кафедра СГД', // TODO: сделать динамическим
+      toDepartment: act.receiver.department,
+      receiverName: `${act.receiver.lastName} ${act.receiver.firstName} ${act.receiver.middleName || ''}`.trim(),
       receiverPosition: act.receiver.position,
       receiverDepartment: act.receiver.department,
-      equipment: act.equipment.map((item) => ({
+      transmitterName: 'Салтанат Абраевна', // TODO: получать из системы
+      transmitterPosition: 'Заведующий складом', // TODO: получать из системы
+      equipment: act.equipment.map((item, index) => ({
+        num: index + 1,
         name: item.equipment.name,
-        inventoryNumber: item.equipment.inventoryNumber,
+        invNum: item.equipment.inventoryNumber,
+        serial: item.equipment.serialNumber || '-',
+        qty: item.quantity,
+        year: item.equipment.purchaseDate ? new Date(item.equipment.purchaseDate).getFullYear() : '-',
+        condition: item.equipment.status === 'IN_USE' ? 'Рабочий' : 'Требует ремонта',
         model: item.equipment.model,
-        serialNumber: item.equipment.serialNumber,
-        quantity: item.quantity,
         notes: item.notes,
       })),
       notes: act.notes,
-      currentDate: new Date().toLocaleDateString('ru-RU'),
+      currentDay: currentDate.getDate(),
+      currentMonth: getMonthName(currentDate),
+      currentYear: currentDate.getFullYear(),
     });
 
     const buf = doc.getZip().generate({ type: 'nodebuffer' });

@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { employeeAPI, importExportAPI } from '../api/api';
+import { EmployeeModal } from '../components/EmployeeModal';
 
 export default function Employees() {
-  const { data: employees, isLoading } = useQuery({
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  
+  const { data: employees, isLoading, refetch } = useQuery({
     queryKey: ['employees'],
     queryFn: () => employeeAPI.getAll().then((res) => res.data),
   });
@@ -33,7 +36,9 @@ export default function Employees() {
           <button className="btn btn-secondary" onClick={handleExport}>
             📊 Экспорт в Excel
           </button>
-          <button className="btn btn-primary">➕ Добавить</button>
+          <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
+            ➕ Добавить
+          </button>
         </div>
       </div>
 
@@ -65,6 +70,12 @@ export default function Employees() {
           </tbody>
         </table>
       </div>
+
+      <EmployeeModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={() => refetch()}
+      />
     </div>
   );
 }

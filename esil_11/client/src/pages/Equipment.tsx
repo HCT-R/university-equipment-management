@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { equipmentAPI, importExportAPI } from '../api/api';
+import { EquipmentModal } from '../components/EquipmentModal';
 
 export default function Equipment() {
-  const [showForm, setShowForm] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: equipment, isLoading } = useQuery({
@@ -53,7 +54,7 @@ export default function Equipment() {
             📥 Импорт из Excel
             <input type="file" accept=".xlsx,.xls" onChange={handleImport} style={{ display: 'none' }} />
           </label>
-          <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
+          <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
             ➕ Добавить
           </button>
         </div>
@@ -93,6 +94,12 @@ export default function Equipment() {
           </tbody>
         </table>
       </div>
+
+      <EquipmentModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['equipment'] })}
+      />
     </div>
   );
 }

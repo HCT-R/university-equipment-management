@@ -29,6 +29,7 @@ interface ActModalProps {
 export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
   const [actType, setActType] = useState<'TRANSFER' | 'RETURN' | 'WRITE_OFF' | 'REPAIR'>('TRANSFER');
   const [actDate, setActDate] = useState(new Date().toISOString().split('T')[0]);
+  const [actNumber, setActNumber] = useState('');
   const [receiverId, setReceiverId] = useState('');
   const [selectedEquipment, setSelectedEquipment] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
@@ -36,6 +37,7 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [loading, setLoading] = useState(false);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
+  const [equipmentSearch, setEquipmentSearch] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -64,6 +66,7 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
       await actAPI.create({
         actType,
         actDate,
+        actNumber: actNumber.trim() || undefined, // Если пустой, backend сгенерирует автоматически
         receiverId,
         equipment: selectedEquipment.map(id => ({
           equipmentId: id,
@@ -74,9 +77,10 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
 
       onSuccess();
       handleClose();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to create act:', error);
-      alert('Ошибка при создании акта');
+      const errorMessage = error.response?.data?.error || 'Ошибка при создании акта';
+      alert(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -85,9 +89,11 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
   const handleClose = () => {
     setActType('TRANSFER');
     setActDate(new Date().toISOString().split('T')[0]);
+    setActNumber('');
     setReceiverId('');
     setSelectedEquipment([]);
     setNotes('');
+    setEquipmentSearch('');
     onClose();
   };
 
@@ -98,6 +104,12 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
         : [...prev, id]
     );
   };
+
+  const filteredEquipment = equipment.filter(eq => 
+    eq.name.toLowerCase().includes(equipmentSearch.toLowerCase()) ||
+    eq.inventoryNumber.toLowerCase().includes(equipmentSearch.toLowerCase()) ||
+    (eq.model && eq.model.toLowerCase().includes(equipmentSearch.toLowerCase()))
+  );
 
   if (!isOpen) return null;
 
@@ -135,6 +147,17 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
           </div>
 
           <div className="form-group">
+            <label>Номер акта (оставьте пустым для автогенерации)</label>
+            <input
+              type="text"
+              value={actNumber}
+              onChange={e => setActNumber(e.target.value)}
+              placeholder="Например: 1, 2, ACT-001..."
+              title="Введите номер акта или оставьте пустым для автоматического создания"
+            />
+          </div>
+
+          <div className="form-group">
             <label>Получатель *</label>
             <div style={{ display: 'flex', gap: '10px' }}>
               <select
@@ -157,27 +180,39 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
                 onClick={() => setShowEmployeeModal(true)}
                 style={{ whiteSpace: 'nowrap' }}
               >
-                ➕ Новый
+                Новый
               </button>
             </div>
           </div>
 
           <div className="form-group">
             <label>Оборудование * (выберите одно или несколько)</label>
+            <input
+              type="text"
+              placeholder="Поиск по названию, инв. номеру или модели..."
+              value={equipmentSearch}
+              onChange={e => setEquipmentSearch(e.target.value)}
+              className="search-input"
+              title="Введите текст для поиска"
+            />
             <div className="equipment-list">
-              {equipment.map(eq => (
-                <div key={eq.id} className="equipment-item">
-                  <input
-                    type="checkbox"
-                    checked={selectedEquipment.includes(eq.id)}
-                    onChange={() => toggleEquipment(eq.id)}
-                    id={`eq-${eq.id}`}
-                  />
-                  <label htmlFor={`eq-${eq.id}`}>
-                    {eq.name} (Инв. №{eq.inventoryNumber}) - {eq.model || 'без модели'} [{eq.status}]
-                  </label>
-                </div>
-              ))}
+              {filteredEquipment.length > 0 ? (
+                filteredEquipment.map(eq => (
+                  <div key={eq.id} className="equipment-item">
+                    <input
+                      type="checkbox"
+                      checked={selectedEquipment.includes(eq.id)}
+                      onChange={() => toggleEquipment(eq.id)}
+                      id={`eq-${eq.id}`}
+                    />
+                    <label htmlFor={`eq-${eq.id}`}>
+                      {eq.name} (Инв. №{eq.inventoryNumber}) - {eq.model || 'без модели'} [{eq.status}]
+                    </label>
+                  </div>
+                ))
+              ) : (
+                <p className="no-results">Оборудование не найдено</p>
+              )}
             </div>
           </div>
 
@@ -187,6 +222,8 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
               value={notes}
               onChange={e => setNotes(e.target.value)}
               rows={3}
+              placeholder="Дополнительные примечания к акту"
+              title="Введите примечания к акту"
             />
           </div>
 

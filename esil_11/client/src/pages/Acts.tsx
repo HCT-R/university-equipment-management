@@ -26,6 +26,23 @@ export default function Acts() {
     }
   };
 
+  const handlePreview = (actId: string) => {
+    const token = localStorage.getItem('token');
+    const url = `http://localhost:5000/api/acts/${actId}/preview?token=${token}`;
+    window.open(url, '_blank');
+  };
+
+  const handleDeleteAct = async (actId: string, actNumber: string) => {
+    if (confirm(`Вы уверены, что хотите удалить акт №${actNumber}?`)) {
+      try {
+        await actAPI.delete(actId);
+        refetch();
+      } catch (error) {
+        alert('Ошибка при удалении акта');
+      }
+    }
+  };
+
   const getActTypeLabel = (type: string) => {
     const labels: any = {
       TRANSFER: 'Передача',
@@ -43,7 +60,7 @@ export default function Acts() {
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
         <h1>Акты передачи</h1>
         <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
-          ➕ Создать акт
+          Создать акт
         </button>
       </div>
 
@@ -70,13 +87,29 @@ export default function Acts() {
                 </td>
                 <td>{act.equipment.length} шт.</td>
                 <td>
-                  <button
-                    className="btn btn-secondary"
-                    style={{ fontSize: '12px', padding: '5px 10px' }}
-                    onClick={() => handleExportWord(act.id, act.actNumber)}
-                  >
-                    📝 Word
-                  </button>
+                  <div className="action-buttons">
+                    <button
+                      className="btn btn-secondary action-button"
+                      onClick={() => handlePreview(act.id)}
+                      title="Просмотр и печать"
+                    >
+                      Печать
+                    </button>
+                    <button
+                      className="btn btn-secondary action-button"
+                      onClick={() => handleExportWord(act.id, act.actNumber)}
+                      title="Скачать Word"
+                    >
+                      Word
+                    </button>
+                    <button
+                      className="btn btn-danger action-button"
+                      onClick={() => handleDeleteAct(act.id, act.actNumber)}
+                      title="Удалить акт"
+                    >
+                      Удалить
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

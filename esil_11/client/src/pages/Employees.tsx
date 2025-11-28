@@ -26,6 +26,17 @@ export default function Employees() {
     }
   };
 
+  const handleDeleteEmployee = async (employeeId: string, employeeName: string) => {
+    if (confirm(`Вы уверены, что хотите удалить сотрудника "${employeeName}"?`)) {
+      try {
+        await employeeAPI.delete(employeeId);
+        refetch();
+      } catch (error) {
+        alert('Ошибка при удалении сотрудника');
+      }
+    }
+  };
+
   if (isLoading) return <div className="loading">Загрузка...</div>;
 
   return (
@@ -34,10 +45,10 @@ export default function Employees() {
         <h1>Сотрудники</h1>
         <div style={{ display: 'flex', gap: '10px' }}>
           <button className="btn btn-secondary" onClick={handleExport}>
-            📊 Экспорт в Excel
+            Экспорт в Excel
           </button>
           <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
-            ➕ Добавить
+            Добавить сотрудника
           </button>
         </div>
       </div>
@@ -52,6 +63,7 @@ export default function Employees() {
               <th>Телефон</th>
               <th>Email</th>
               <th>Оборудование</th>
+              <th>Действия</th>
             </tr>
           </thead>
           <tbody>
@@ -65,6 +77,15 @@ export default function Employees() {
                 <td>{emp.phone || '-'}</td>
                 <td>{emp.email || '-'}</td>
                 <td>{emp.equipment?.length || 0}</td>
+                <td>
+                  <button
+                    className="btn btn-danger action-button"
+                    onClick={() => handleDeleteEmployee(emp.id, `${emp.lastName} ${emp.firstName}`)}
+                    title="Удалить сотрудника"
+                  >
+                    Удалить
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>

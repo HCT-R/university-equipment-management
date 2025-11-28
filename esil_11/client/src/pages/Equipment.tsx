@@ -40,6 +40,17 @@ export default function Equipment() {
     }
   };
 
+  const handleDeleteEquipment = async (equipmentId: string, inventoryNumber: string) => {
+    if (confirm(`Вы уверены, что хотите удалить оборудование "${inventoryNumber}"?`)) {
+      try {
+        await equipmentAPI.delete(equipmentId);
+        queryClient.invalidateQueries({ queryKey: ['equipment'] });
+      } catch (error) {
+        alert('Ошибка при удалении оборудования');
+      }
+    }
+  };
+
   if (isLoading) return <div className="loading">Загрузка...</div>;
 
   return (
@@ -48,14 +59,14 @@ export default function Equipment() {
         <h1>Оборудование</h1>
         <div style={{ display: 'flex', gap: '10px' }}>
           <button className="btn btn-secondary" onClick={handleExport}>
-            📊 Экспорт в Excel
+            Экспорт в Excel
           </button>
           <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
-            📥 Импорт из Excel
+            Импорт из Excel
             <input type="file" accept=".xlsx,.xls" onChange={handleImport} style={{ display: 'none' }} />
           </label>
           <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
-            ➕ Добавить
+            Добавить оборудование
           </button>
         </div>
       </div>
@@ -85,9 +96,18 @@ export default function Equipment() {
                   {item.assignedTo ? `${item.assignedTo.firstName} ${item.assignedTo.lastName}` : '-'}
                 </td>
                 <td>
-                  <button className="btn btn-secondary" style={{ fontSize: '12px', padding: '5px 10px' }}>
-                    ✏️
-                  </button>
+                  <div className="action-buttons">
+                    <button className="btn btn-secondary action-button">
+                      Редактировать
+                    </button>
+                    <button 
+                      className="btn btn-danger action-button"
+                      onClick={() => handleDeleteEquipment(item.id, item.inventoryNumber)}
+                      title="Удалить оборудование"
+                    >
+                      Удалить
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

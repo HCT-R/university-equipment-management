@@ -5,6 +5,7 @@ import { EquipmentModal } from '../components/EquipmentModal';
 
 export default function Equipment() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingEquipment, setEditingEquipment] = useState<any>(null);
   const queryClient = useQueryClient();
 
   const { data: equipment, isLoading } = useQuery({
@@ -51,19 +52,30 @@ export default function Equipment() {
     }
   };
 
+  const getStatusLabel = (status: string) => {
+    const statusLabels: Record<string, string> = {
+      AVAILABLE: 'Доступно',
+      IN_USE: 'В использовании',
+      IN_REPAIR: 'В ремонте',
+      RETIRED: 'Списано',
+      LOST: 'Утеряно',
+    };
+    return statusLabels[status] || status;
+  };
+
   if (isLoading) return <div className="loading">Загрузка...</div>;
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+      <div className="page-header">
         <h1>Оборудование</h1>
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div className="page-actions">
           <button className="btn btn-secondary" onClick={handleExport}>
             Экспорт в Excel
           </button>
-          <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
+          <label className="btn btn-secondary import-label">
             Импорт из Excel
-            <input type="file" accept=".xlsx,.xls" onChange={handleImport} style={{ display: 'none' }} />
+            <input type="file" accept=".xlsx,.xls" onChange={handleImport} className="import-input" />
           </label>
           <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
             Добавить оборудование
@@ -77,6 +89,7 @@ export default function Equipment() {
             <tr>
               <th>Инв. №</th>
               <th>Название</th>
+              <th>Категория</th>
               <th>Тип</th>
               <th>Модель</th>
               <th>Статус</th>
@@ -89,15 +102,23 @@ export default function Equipment() {
               <tr key={item.id}>
                 <td>{item.inventoryNumber}</td>
                 <td>{item.name}</td>
+                <td>{item.category || '-'}</td>
                 <td>{item.type}</td>
                 <td>{item.model}</td>
-                <td>{item.status}</td>
+                <td>{getStatusLabel(item.status)}</td>
                 <td>
                   {item.assignedTo ? `${item.assignedTo.firstName} ${item.assignedTo.lastName}` : '-'}
                 </td>
                 <td>
                   <div className="action-buttons">
-                    <button className="btn btn-secondary action-button">
+                    <button 
+                      className="btn btn-secondary action-button"
+                      onClick={() => {
+                        setEditingEquipment(item);
+                        setIsModalOpen(true);
+                      }}
+                      title="Редактировать оборудование"
+                    >
                       Редактировать
                     </button>
                     <button 
@@ -117,8 +138,15 @@ export default function Equipment() {
 
       <EquipmentModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['equipment'] })}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingEquipment(null);
+        }}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['equipment'] });
+          setEditingEquipment(null);
+        }}
+        equipment={editingEquipment}
       />
     </div>
   );

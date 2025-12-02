@@ -11,18 +11,20 @@ export default function Acts() {
     queryFn: () => actAPI.getAll().then((res) => res.data),
   });
 
-  const handleExportWord = async (actId: string, actNumber: string) => {
+
+
+  const handleExportPDF = async (actId: string, actNumber: string) => {
     try {
-      const response = await actAPI.exportWord(actId);
+      const response = await actAPI.exportPDF(actId);
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `act-${actNumber}.docx`);
+      link.setAttribute('download', `act-${actNumber}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.remove();
     } catch (error) {
-      alert('Ошибка при экспорте акта');
+      alert('Ошибка при экспорте в PDF');
     }
   };
 
@@ -57,11 +59,13 @@ export default function Acts() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+      <div className="page-header">
         <h1>Акты передачи</h1>
-        <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
-          Создать акт
-        </button>
+        <div className="page-actions">
+          <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
+            Создать акт
+          </button>
+        </div>
       </div>
 
       <div className="card">
@@ -89,18 +93,11 @@ export default function Acts() {
                 <td>
                   <div className="action-buttons">
                     <button
-                      className="btn btn-secondary action-button"
-                      onClick={() => handlePreview(act.id)}
-                      title="Просмотр и печать"
+                      className="btn btn-success action-button"
+                      onClick={() => handleExportPDF(act.id, act.actNumber)}
+                      title="Скачать PDF"
                     >
-                      Печать
-                    </button>
-                    <button
-                      className="btn btn-secondary action-button"
-                      onClick={() => handleExportWord(act.id, act.actNumber)}
-                      title="Скачать Word"
-                    >
-                      Word
+                      PDF
                     </button>
                     <button
                       className="btn btn-danger action-button"

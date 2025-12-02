@@ -6,26 +6,50 @@
 }
 
 .stat-card {
-  background: white;
-  padding: 24px;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background: linear-gradient(135deg, white 0%, #f8f9fa 100%);
+  padding: 30px 24px;
+  border-radius: 16px;
+  box-shadow: 0 8px 25px rgba(27, 80, 60, 0.1);
   text-align: center;
+  border: 2px solid rgba(27, 80, 60, 0.15);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, rgb(20, 60, 45), rgb(27, 80, 60), rgb(34, 95, 72));
+}
+
+.stat-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 35px rgba(27, 80, 60, 0.15);
 }
 
 .stat-card h3 {
   font-size: 14px;
-  color: #666;
-  margin-bottom: 10px;
+  color: rgb(27, 80, 60);
+  margin-bottom: 15px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 1px;
+  font-weight: 600;
 }
 
 .stat-number {
-  font-size: 36px;
-  font-weight: bold;
-  color: #007bff;
+  font-size: 42px;
+  font-weight: 700;
+  background: linear-gradient(135deg, rgb(27, 80, 60), rgb(34, 95, 72));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
   margin: 0;
+  text-shadow: 0 2px 4px rgba(27, 80, 60, 0.2);
 }
 
 .card ul {
@@ -34,6 +58,28 @@
 }
 
 .card ul li {
-  padding: 8px 0;
+  padding: 12px 0;
   font-size: 16px;
+  border-bottom: 1px solid rgba(27, 80, 60, 0.15);
+  position: relative;
+  padding-left: 20px;
+}
+
+.card ul li:before {
+  content: '▶';
+  position: absolute;
+  left: 0;
+  color: rgb(27, 80, 60);
+  font-size: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.card ul li:last-child {
+  border-bottom: none;
+}
+
+.page-header h1 {
+  margin: 0 !important;
+  padding-bottom: 0 !important;
 }

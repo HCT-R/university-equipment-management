@@ -22,7 +22,9 @@ export default function Dashboard() {
 
   return (
     <div>
-      <h1>Главная панель</h1>
+      <div className="page-header">
+        <h1>Главная панель</h1>
+      </div>
 
       <div className="stats-grid">
         <div className="stat-card">

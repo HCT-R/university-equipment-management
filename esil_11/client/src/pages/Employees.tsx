@@ -41,9 +41,9 @@ export default function Employees() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+      <div className="page-header">
         <h1>Сотрудники</h1>
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div className="page-actions">
           <button className="btn btn-secondary" onClick={handleExport}>
             Экспорт в Excel
           </button>

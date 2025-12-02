@@ -5,10 +5,11 @@
 }
 
 .navbar {
-  background-color: #2c3e50;
+  background: linear-gradient(135deg, rgb(20, 60, 45) 0%, rgb(27, 80, 60) 50%, rgb(34, 95, 72) 100%);
   color: white;
   padding: 0 20px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 20px rgba(27, 80, 60, 0.3);
+  border-bottom: 3px solid rgb(20, 60, 45);
 }
 
 .nav-container {
@@ -17,12 +18,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 15px 0;
+  padding: 18px 0;
 }
 
 .nav-brand h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 24px;
+  font-weight: 700;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  letter-spacing: 0.5px;
 }
 
 .nav-links {
@@ -33,13 +37,23 @@
 .nav-links a {
   color: white;
   text-decoration: none;
-  padding: 8px 16px;
-  border-radius: 4px;
-  transition: background-color 0.3s;
+  padding: 12px 20px;
+  border-radius: 25px;
+  transition: all 0.3s ease;
+  font-weight: 500;
+  position: relative;
+  overflow: hidden;
 }
 
 .nav-links a:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.15);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(255, 255, 255, 0.2);
+}
+
+.nav-links a.active {
+  background: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 2px 10px rgba(255, 255, 255, 0.3);
 }
 
 .nav-user {
@@ -53,5 +67,9 @@
   max-width: 1400px;
   width: 100%;
   margin: 0 auto;
-  padding: 30px 20px;
+  padding: 40px 20px;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 20px 20px 0 0;
+  margin-top: -10px;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
 }

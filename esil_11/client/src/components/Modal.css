@@ -4,67 +4,97 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(27, 80, 60, 0.4);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .modal-content {
   background: white;
-  border-radius: 8px;
-  max-width: 600px;
+  border-radius: 16px;
+  max-width: 650px;
   width: 90%;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 20px 60px rgba(27, 80, 60, 0.3);
+  border: 1px solid rgba(27, 80, 60, 0.2);
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from { 
+    opacity: 0;
+    transform: translateY(-50px) scale(0.95);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .modal-header {
-  padding: 20px;
-  border-bottom: 1px solid #e0e0e0;
+  padding: 24px 24px 20px 24px;
+  border-bottom: 2px solid rgba(27, 80, 60, 0.15);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  background: linear-gradient(135deg, #f8f9fa, rgba(27, 80, 60, 0.05));
+  border-radius: 16px 16px 0 0;
 }
 
 .modal-header h2 {
   margin: 0;
-  font-size: 24px;
-  color: #333;
+  font-size: 26px;
+  color: rgb(27, 80, 60);
+  font-weight: 700;
 }
 
 .close-button {
   background: none;
   border: none;
-  font-size: 32px;
-  color: #999;
+  font-size: 28px;
+  color: #546e7a;
   cursor: pointer;
-  padding: 0;
-  width: 32px;
-  height: 32px;
-  line-height: 32px;
-  transition: color 0.2s;
+  padding: 8px;
+  width: 40px;
+  height: 40px;
+  line-height: 24px;
+  transition: all 0.3s ease;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .close-button:hover {
-  color: #333;
+  background: rgba(211, 47, 47, 0.1);
+  color: #d32f2f;
+  transform: rotate(90deg);
 }
 
 .modal-content form {
-  padding: 20px;
+  padding: 24px;
 }
 
-.form-group {
-  margin-bottom: 20px;
+.modal-content .form-group {
+  margin-bottom: 24px;
 }
 
-.form-group label {
+.modal-content .form-group label {
   display: block;
-  margin-bottom: 8px;
-  font-weight: 500;
-  color: #333;
+  margin-bottom: 10px;
+  font-weight: 600;
+  color: rgb(27, 80, 60);
+  font-size: 15px;
 }
 
 .form-group input,

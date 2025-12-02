@@ -31,6 +31,8 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
   const [actDate, setActDate] = useState(new Date().toISOString().split('T')[0]);
   const [actNumber, setActNumber] = useState('');
   const [receiverId, setReceiverId] = useState('');
+  const [transferFrom, setTransferFrom] = useState('');
+  const [transferBy, setTransferBy] = useState('');
   const [selectedEquipment, setSelectedEquipment] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -68,6 +70,8 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
         actDate,
         actNumber: actNumber.trim() || undefined, // Если пустой, backend сгенерирует автоматически
         receiverId,
+        transferFrom: transferFrom.trim() || undefined,
+        transferBy: transferBy.trim() || undefined,
         equipment: selectedEquipment.map(id => ({
           equipmentId: id,
           quantity: 1,
@@ -91,6 +95,8 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
     setActDate(new Date().toISOString().split('T')[0]);
     setActNumber('');
     setReceiverId('');
+    setTransferFrom('');
+    setTransferBy('');
     setSelectedEquipment([]);
     setNotes('');
     setEquipmentSearch('');
@@ -105,11 +111,27 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
     );
   };
 
-  const filteredEquipment = equipment.filter(eq => 
-    eq.name.toLowerCase().includes(equipmentSearch.toLowerCase()) ||
-    eq.inventoryNumber.toLowerCase().includes(equipmentSearch.toLowerCase()) ||
-    (eq.model && eq.model.toLowerCase().includes(equipmentSearch.toLowerCase()))
-  );
+  const filteredEquipment = equipment.filter(eq => {
+    // Для передачи показываем только доступное оборудование
+    if (actType === 'TRANSFER' && eq.status !== 'AVAILABLE') {
+      return false;
+    }
+    // Для возврата показываем только оборудование в использовании
+    if (actType === 'RETURN' && eq.status !== 'IN_USE') {
+      return false;
+    }
+    // Для списания и ремонта показываем доступное оборудование
+    if ((actType === 'WRITE_OFF' || actType === 'REPAIR') && eq.status !== 'AVAILABLE') {
+      return false;
+    }
+    
+    // Поиск по названию, инвентарному номеру или модели
+    return (
+      eq.name.toLowerCase().includes(equipmentSearch.toLowerCase()) ||
+      eq.inventoryNumber.toLowerCase().includes(equipmentSearch.toLowerCase()) ||
+      (eq.model && eq.model.toLowerCase().includes(equipmentSearch.toLowerCase()))
+    );
+  });
 
   if (!isOpen) return null;
 
@@ -183,6 +205,28 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
                 Новый
               </button>
             </div>
+          </div>
+
+          <div className="form-group">
+            <label>Передается из</label>
+            <input
+              type="text"
+              value={transferFrom}
+              onChange={e => setTransferFrom(e.target.value)}
+              placeholder="Например: кафедра ИВТ, отдел информатизации"
+              title="Название кафедры или отдела, откуда передается оборудование"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Передал через</label>
+            <input
+              type="text"
+              value={transferBy}
+              onChange={e => setTransferBy(e.target.value)}
+              placeholder="Например: Иванов И.И."
+              title="Имя человека, передавшего оборудование"
+            />
           </div>
 
           <div className="form-group">

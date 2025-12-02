@@ -44,8 +44,8 @@ export const actAPI = {
   create: (data: any) => api.post('/acts', data),
   update: (id: string, data: any) => api.put(`/acts/${id}`, data),
   delete: (id: string) => api.delete(`/acts/${id}`),
-  exportWord: (id: string) =>
-    api.get(`/import-export/act/${id}/export`, { responseType: 'blob' }),
+  exportPDF: (id: string) =>
+    api.get(`/acts/${id}/pdf`, { responseType: 'blob' }),
 };
 
 export const importExportAPI = {
@@ -74,5 +74,5 @@ export const getEquipment = () => equipmentAPI.getAll();
 export const getEmployees = () => employeeAPI.getAll();
 export const getActs = () => actAPI.getAll();
 export const createAct = (data: any) => actAPI.create(data);
-export const exportActWord = (id: string) => actAPI.exportWord(id);
+
 

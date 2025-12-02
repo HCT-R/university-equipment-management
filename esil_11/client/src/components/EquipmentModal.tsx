@@ -13,6 +13,7 @@ export const EquipmentModal = ({ isOpen, onClose, onSuccess, equipment }: Equipm
   const [formData, setFormData] = useState({
     inventoryNumber: equipment?.inventoryNumber || '',
     name: equipment?.name || '',
+    category: equipment?.category || '',
     type: equipment?.type || 'LAPTOP',
     model: equipment?.model || '',
     serialNumber: equipment?.serialNumber || '',
@@ -113,6 +114,18 @@ export const EquipmentModal = ({ isOpen, onClose, onSuccess, equipment }: Equipm
           </div>
 
           <div className="form-group">
+            <label htmlFor="category">Категория</label>
+            <input
+              id="category"
+              type="text"
+              name="category"
+              value={formData.category}
+              onChange={handleChange}
+              placeholder="Вычислительная техника"
+            />
+          </div>
+
+          <div className="form-group">
             <label htmlFor="type">Тип оборудования *</label>
             <select
               id="type"
@@ -208,7 +221,7 @@ export const EquipmentModal = ({ isOpen, onClose, onSuccess, equipment }: Equipm
               title="Выберите статус"
             >
               <option value="AVAILABLE">Доступно</option>
-              <option value="IN_USE">Используется</option>
+              <option value="IN_USE">В использовании</option>
               <option value="IN_REPAIR">В ремонте</option>
               <option value="RETIRED">Списано</option>
               <option value="LOST">Утеряно</option>

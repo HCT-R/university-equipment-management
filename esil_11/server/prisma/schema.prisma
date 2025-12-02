@@ -41,6 +41,7 @@ model Equipment {
   id             String          @id @default(uuid())
   inventoryNumber String         @unique
   name           String
+  category       String?
   type           EquipmentType
   model          String?
   serialNumber   String?
@@ -74,16 +75,18 @@ model EquipmentHistory {
 }
 
 model Act {
-  id          String         @id @default(uuid())
-  actNumber   String         @unique
-  actType     ActType
-  actDate     DateTime
-  receiverId  String
-  receiver    Employee       @relation("ActReceiver", fields: [receiverId], references: [id])
-  notes       String?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  equipment   ActEquipment[]
+  id           String         @id @default(uuid())
+  actNumber    String         @unique
+  actType      ActType
+  actDate      DateTime
+  receiverId   String
+  receiver     Employee       @relation("ActReceiver", fields: [receiverId], references: [id])
+  transferFrom String?        // Откуда передается (кафедра/отдел)
+  transferBy   String?        // Передал через кого
+  notes        String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  equipment    ActEquipment[]
 
   @@map("acts")
 }

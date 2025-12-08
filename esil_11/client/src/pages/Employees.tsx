@@ -5,6 +5,7 @@ import { EmployeeModal } from '../components/EmployeeModal';
 
 export default function Employees() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState<any>(null);
   
   const { data: employees, isLoading, refetch } = useQuery({
     queryKey: ['employees'],
@@ -78,13 +79,25 @@ export default function Employees() {
                 <td>{emp.email || '-'}</td>
                 <td>{emp.equipment?.length || 0}</td>
                 <td>
-                  <button
-                    className="btn btn-danger action-button"
-                    onClick={() => handleDeleteEmployee(emp.id, `${emp.lastName} ${emp.firstName}`)}
-                    title="Удалить сотрудника"
-                  >
-                    Удалить
-                  </button>
+                  <div className="action-buttons">
+                    <button
+                      className="btn btn-secondary action-button"
+                      onClick={() => {
+                        setEditingEmployee(emp);
+                        setIsModalOpen(true);
+                      }}
+                      title="Редактировать сотрудника"
+                    >
+                      Редактировать
+                    </button>
+                    <button
+                      className="btn btn-danger action-button"
+                      onClick={() => handleDeleteEmployee(emp.id, `${emp.lastName} ${emp.firstName}`)}
+                      title="Удалить сотрудника"
+                    >
+                      Удалить
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -94,8 +107,15 @@ export default function Employees() {
 
       <EmployeeModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSuccess={() => refetch()}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingEmployee(null);
+        }}
+        onSuccess={() => {
+          refetch();
+          setEditingEmployee(null);
+        }}
+        employee={editingEmployee}
       />
     </div>
   );

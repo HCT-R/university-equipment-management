@@ -339,6 +339,10 @@ router.get('/:id/pdf', async (req, res) => {
       <span>${act.receiver.lastName} ${act.receiver.firstName} ${act.receiver.middleName || ''}</span>
     </div>
     <div class="info-row">
+      <span class="info-label">Телефон:</span>
+      <span>${act.receiver.phone || '—'}</span>
+    </div>
+    <div class="info-row">
       <span class="info-label">Отдел:</span>
       <span>${act.receiver.department}</span>
     </div>

@@ -88,6 +88,7 @@ export default function Acts() {
                 <td>{new Date(act.actDate).toLocaleDateString('ru-RU')}</td>
                 <td>
                   {act.receiver.firstName} {act.receiver.lastName}
+                  <div style={{ fontSize: 12, color: '#666' }}>{act.receiver.phone || '-'}</div>
                 </td>
                 <td>{act.equipment.length} шт.</td>
                 <td>

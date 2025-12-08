@@ -23,7 +23,7 @@ NODE_ENV=development
 
 ### 3. Миграция базы данных
 
-Запустите в терминале:
+Для локальной разработки (создание и применение миграций):
 
 ```bash
 cd server
@@ -32,9 +32,26 @@ npm run prisma:migrate
 
 При первом запуске введите имя миграции, например: `init`
 
+В production (CI/сервер) используйте `prisma migrate deploy` для применения уже подготовленных миграций:
+
+```bash
+cd server
+npx prisma migrate deploy
+npx prisma generate
+```
+
 ### 4. (Опционально) Создание первого пользователя
 
-После запуска сервера отправьте POST запрос на `http://localhost:5000/api/auth/register`:
+1) Через скрипт (локально):
+
+```bash
+cd server
+npx ts-node src/create-user.ts
+```
+
+2) Через API (Postman / curl):
+
+POST `http://localhost:5000/api/auth/register` с телом:
 
 ```json
 {
@@ -46,7 +63,7 @@ npm run prisma:migrate
 }
 ```
 
-Или используйте Prisma Studio для создания пользователя:
+3) Через Prisma Studio:
 
 ```bash
 cd server
@@ -99,14 +116,17 @@ npm run client:dev
 # Установить все зависимости
 npm run install:all
 
-# Собрать проект для production
-npm run build
+# Собрать frontend
+cd client && npm run build
 
 # Запустить Prisma Studio (просмотр БД)
 cd server && npm run prisma:studio
 
-# Создать новую миграцию
+# Создать новую миграцию (локально)
 cd server && npm run prisma:migrate
+
+# Применить миграции на сервере/в CI
+cd server && npx prisma migrate deploy
 ```
 
 ## ❗ Решение проблем

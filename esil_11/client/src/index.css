@@ -53,6 +53,12 @@ body {
   box-shadow: 0 3px 10px rgba(69, 90, 100, 0.3);
 }
 
+.btn-warning {
+  background: linear-gradient(135deg, #f57c00, #ff9800);
+  box-shadow: 0 3px 10px rgba(245, 124, 0, 0.3);
+  color: white;
+}
+
 .btn-danger {
   background: linear-gradient(135deg, #d32f2f, #f44336);
   box-shadow: 0 3px 10px rgba(211, 47, 47, 0.3);

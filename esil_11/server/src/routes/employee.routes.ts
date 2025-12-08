@@ -69,9 +69,19 @@ router.put('/:id', async (req, res) => {
 // Удалить сотрудника
 router.delete('/:id', async (req, res) => {
   try {
-    await prisma.employee.delete({
-      where: { id: req.params.id },
-    });
+    const employee = await prisma.employee.findUnique({ where: { id: req.params.id } });
+    if (!employee) return res.status(404).json({ error: 'Сотрудник не найден' });
+
+    // Защитить от удаления конкретного пользователя
+    if (
+      employee.lastName === 'Есенжолов' &&
+      employee.firstName === 'Жангир' &&
+      (employee.middleName === 'Габитович' || employee.middleName === 'Габитович')
+    ) {
+      return res.status(400).json({ error: 'Нельзя удалить данного сотрудника' });
+    }
+
+    await prisma.employee.delete({ where: { id: req.params.id } });
     res.json({ message: 'Сотрудник удален' });
   } catch (error) {
     res.status(500).json({ error: 'Ошибка при удалении сотрудника' });

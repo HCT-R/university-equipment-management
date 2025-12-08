@@ -79,21 +79,52 @@ NODE_ENV=development
 
 ### 4. Миграция базы данных
 
+Для локальной разработки (с Shadow DB, автоматической генерацией миграций):
+
 ```bash
 cd server
+# Создать миграцию и применить локально
 npm run prisma:migrate
+# Сгенерировать Prisma Client (если не выполнено автоматически)
+npm run prisma:generate
 ```
 
-### 5. (Опционально) Создание первого пользователя
+Для деплоя в production используйте `prisma migrate deploy` (на CI или на сервере), чтобы применить уже подготовленные миграции без генерации новых:
 
-Создайте первого администратора через API или используйте Prisma Studio:
+```bash
+# В окружении production (на сервере или в CI)
+cd server
+# Убедитесь, что DATABASE_URL указывает на production БД
+npx prisma migrate deploy
+npx prisma generate
+```
+
+### 5. Создание первого пользователя (администратора)
+
+Есть несколько способов создать администратора.
+
+1) Через скрипт `create-user.ts` (удобно для локальной разработки):
+
+```bash
+cd server
+npx ts-node src/create-user.ts
+```
+
+Если скрипт выполнится успешно, он выведет email и пароль (`admin@university.com` / `admin123`) либо сообщит, что пользователь уже создан.
+
+2) Через Prisma Studio (GUI):
 
 ```bash
 cd server
 npm run prisma:studio
 ```
 
-Или отправьте POST запрос на `/api/auth/register`:
+3) Через API (например, curl или Postman):
+
+POST `http://localhost:5000/api/auth/register`
+
+Body (JSON):
+
 ```json
 {
   "email": "admin@university.com",
@@ -128,12 +159,46 @@ Frontend:
 npm run client:dev
 ```
 
-#### Production сборка
+#### Production сборка и запуск
+
+Рекомендуемый порядок для production:
+
+1. Установите зависимости на сервере
 
 ```bash
-npm run build
-npm run server:start
+cd /path/to/esil_11
+npm ci --production
+cd server
+npm ci --production
 ```
+
+2. Установите переменные окружения (`server/.env`) и примените миграции:
+
+```bash
+cd server
+npx prisma migrate deploy
+npx prisma generate
+```
+
+3. Соберите frontend и переместите артефакты в папку, которую будет раздавать сервер (обычно `server/public`), либо разверните frontend отдельно:
+
+```bash
+cd /path/to/esil_11/client
+npm run build
+# затем скопируйте содержимое dist в вашу HTTP-папку или настройте static-раздачу
+```
+
+4. Запустите backend-процесс через процесс-менеджер (pm2, systemd и т.д.):
+
+```bash
+cd server
+# пример с pm2
+npx pm2 start dist/index.js --name equipment-server
+npx pm2 save
+```
+
+5. Для обновлений: создайте миграцию локально, закоммитьте её и в CI/на сервере выполните `npx prisma migrate deploy`.
+
 
 ## 📁 Структура проекта
 

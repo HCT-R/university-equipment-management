@@ -6,11 +6,11 @@ import { EquipmentModal } from '../components/EquipmentModal';
 export default function Equipment() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEquipment, setEditingEquipment] = useState<any>(null);
+  const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const queryClient = useQueryClient();
-
   const { data: equipment, isLoading } = useQuery({
-    queryKey: ['equipment'],
-    queryFn: () => equipmentAPI.getAll().then((res) => res.data),
+    queryKey: ['equipment', sort],
+    queryFn: () => equipmentAPI.getAll({ sort }).then((res) => res.data),
   });
 
   const handleExport = async () => {
@@ -52,6 +52,20 @@ export default function Equipment() {
     }
   };
 
+  const handleUnassignEquipment = async (equipmentId: string, inventoryNumber: string) => {
+    if (confirm(`Открепить оборудование "${inventoryNumber}" от сотрудника?`)) {
+      try {
+        await equipmentAPI.update(equipmentId, {
+          assignedToId: null,
+          status: 'AVAILABLE'
+        });
+        queryClient.invalidateQueries({ queryKey: ['equipment'] });
+      } catch (error) {
+        alert('Ошибка при откреплении оборудования');
+      }
+    }
+  };
+
   const getStatusLabel = (status: string) => {
     const statusLabels: Record<string, string> = {
       AVAILABLE: 'Доступно',
@@ -70,6 +84,10 @@ export default function Equipment() {
       <div className="page-header">
         <h1>Оборудование</h1>
         <div className="page-actions">
+          <select value={sort} onChange={e => setSort(e.target.value as any)} className="sort-select">
+            <option value="newest">Сначала новые</option>
+            <option value="oldest">Сначала старые</option>
+          </select>
           <button className="btn btn-secondary" onClick={handleExport}>
             Экспорт в Excel
           </button>
@@ -121,6 +139,15 @@ export default function Equipment() {
                     >
                       Редактировать
                     </button>
+                    {item.assignedTo && item.status === 'IN_USE' && (
+                      <button 
+                        className="btn btn-warning action-button"
+                        onClick={() => handleUnassignEquipment(item.id, item.inventoryNumber)}
+                        title="Открепить от сотрудника"
+                      >
+                        Открепить
+                      </button>
+                    )}
                     <button 
                       className="btn btn-danger action-button"
                       onClick={() => handleDeleteEquipment(item.id, item.inventoryNumber)}

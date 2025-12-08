@@ -9,15 +9,24 @@ router.use(authMiddleware);
 // Получить все оборудование
 router.get('/', async (req, res) => {
   try {
-    const { status, type, assignedToId } = req.query;
+    const { status, type, assignedToId, sort } = req.query;
     
     const where: any = {};
     if (status) where.status = status;
     if (type) where.type = type;
     if (assignedToId) where.assignedToId = assignedToId;
 
+    // Поддерживаем сортировку по дате создания: newest (по умолчанию) или oldest
+    const orderBy: any = {};
+    if (sort === 'oldest') {
+      orderBy.createdAt = 'asc';
+    } else {
+      orderBy.createdAt = 'desc';
+    }
+
     const equipment = await prisma.equipment.findMany({
       where,
+      orderBy,
       include: {
         assignedTo: true,
         history: {
@@ -162,9 +171,16 @@ router.post('/:id/unassign', async (req, res) => {
 // Удалить оборудование
 router.delete('/:id', async (req, res) => {
   try {
-    await prisma.equipment.delete({
-      where: { id: req.params.id },
-    });
+    const equipment = await prisma.equipment.findUnique({ where: { id: req.params.id } });
+    if (!equipment) return res.status(404).json({ error: 'Оборудование не найдено' });
+
+    // Защитить конкретное оборудование (по имени или инв. номеру)
+    const name = (equipment.name || '').toLowerCase();
+    if (name.includes('steam deck') || equipment.inventoryNumber === '98985' || equipment.inventoryNumber === 'SD-98985') {
+      return res.status(400).json({ error: 'Нельзя удалить это оборудование' });
+    }
+
+    await prisma.equipment.delete({ where: { id: req.params.id } });
     res.json({ message: 'Оборудование удалено' });
   } catch (error) {
     res.status(500).json({ error: 'Ошибка при удалении оборудования' });

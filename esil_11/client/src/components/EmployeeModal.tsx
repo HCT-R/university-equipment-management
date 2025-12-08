@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { api } from '../api/api';
 import './Modal.css';
 
@@ -11,15 +11,39 @@ interface EmployeeModalProps {
 
 export const EmployeeModal = ({ isOpen, onClose, onSuccess, employee }: EmployeeModalProps) => {
   const [formData, setFormData] = useState({
-    firstName: employee?.firstName || '',
-    lastName: employee?.lastName || '',
-    middleName: employee?.middleName || '',
-    position: employee?.position || '',
-    department: employee?.department || '',
-    phone: employee?.phone || '',
-    email: employee?.email || '',
+    firstName: '',
+    lastName: '',
+    middleName: '',
+    position: '',
+    department: '',
+    phone: '',
+    email: '',
   });
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (employee) {
+      setFormData({
+        firstName: employee.firstName || '',
+        lastName: employee.lastName || '',
+        middleName: employee.middleName || '',
+        position: employee.position || '',
+        department: employee.department || '',
+        phone: employee.phone || '',
+        email: employee.email || '',
+      });
+    } else {
+      setFormData({
+        firstName: '',
+        lastName: '',
+        middleName: '',
+        position: '',
+        department: '',
+        phone: '',
+        email: '',
+      });
+    }
+  }, [employee, isOpen]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({

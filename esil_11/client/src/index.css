@@ -154,6 +154,42 @@ body {
   font-weight: 500;
 }
 
+.receiver-phone {
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+}
+
+.form-group-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.form-group-select {
+  flex: 1;
+}
+
+.btn-nowrap {
+  white-space: nowrap;
+}
+
+.sort-select {
+  padding: 8px 12px;
+  border: 2px solid rgba(27, 80, 60, 0.15);
+  border-radius: 8px;
+  font-size: 14px;
+  background-color: white;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.sort-select:focus {
+  outline: none;
+  border-color: rgb(27, 80, 60);
+  box-shadow: 0 0 0 3px rgba(27, 80, 60, 0.1);
+}
+
 .error {
   background: linear-gradient(135deg, #ffebee, #ffcdd2);
   color: #c62828;

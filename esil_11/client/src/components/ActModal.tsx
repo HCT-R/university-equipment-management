@@ -150,6 +150,7 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
               value={actType}
               onChange={e => setActType(e.target.value as any)}
               required
+              title="Выберите тип акта"
             >
               <option value="TRANSFER">Передача</option>
               <option value="RETURN">Возврат</option>
@@ -181,12 +182,12 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
 
           <div className="form-group">
             <label>Получатель *</label>
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="form-group-row">
               <select
                 value={receiverId}
                 onChange={e => setReceiverId(e.target.value)}
                 required
-                style={{ flex: 1 }}
+                className="form-group-select"
                 title="Выберите сотрудника"
               >
                 <option value="">Выберите сотрудника</option>
@@ -198,9 +199,8 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
               </select>
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary btn-nowrap"
                 onClick={() => setShowEmployeeModal(true)}
-                style={{ whiteSpace: 'nowrap' }}
               >
                 Новый
               </button>

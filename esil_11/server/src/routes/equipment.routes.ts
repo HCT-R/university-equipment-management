@@ -174,15 +174,13 @@ router.delete('/:id', async (req, res) => {
     const equipment = await prisma.equipment.findUnique({ where: { id: req.params.id } });
     if (!equipment) return res.status(404).json({ error: 'Оборудование не найдено' });
 
-    // Защитить конкретное оборудование (по имени или инв. номеру)
-    const name = (equipment.name || '').toLowerCase();
-    if (name.includes('steam deck') || equipment.inventoryNumber === '98985' || equipment.inventoryNumber === 'SD-98985') {
-      return res.status(400).json({ error: 'Нельзя удалить это оборудование' });
-    }
-
     await prisma.equipment.delete({ where: { id: req.params.id } });
     res.json({ message: 'Оборудование удалено' });
-  } catch (error) {
+  } catch (error: any) {
+    console.error('Delete equipment error:', error);
+    if (error.code === 'P2003') {
+      return res.status(400).json({ error: 'Невозможно удалить оборудование: есть связанные акты или история' });
+    }
     res.status(500).json({ error: 'Ошибка при удалении оборудования' });
   }
 });

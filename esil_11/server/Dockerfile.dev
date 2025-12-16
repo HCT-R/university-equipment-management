@@ -1,0 +1,39 @@
+# Development Dockerfile
+FROM node:18-alpine
+
+# Устанавливаем зависимости для Puppeteer
+RUN apk add --no-cache \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont
+
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+
+# Настройка путей для development контейнера
+ENV PROJECT_ROOT=/app
+ENV SERVER_ROOT=/app
+ENV UPLOADS_DIR=/app/uploads
+ENV TEMPLATES_DIR=/app/templates
+ENV LOGS_DIR=/app/logs
+
+WORKDIR /app
+
+# Копируем package files
+COPY package*.json ./
+
+# Устанавливаем все зависимости (включая dev)
+RUN npm install
+
+# Копируем остальные файлы
+COPY . .
+
+# Генерируем Prisma Client
+RUN npx prisma generate
+
+EXPOSE 5000
+
+CMD ["npm", "run", "dev"]

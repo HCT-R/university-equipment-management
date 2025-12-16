@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import Docxtemplater from 'docxtemplater';
 import PizZip from 'pizzip';
+import { PATHS, ensureDirectoryExists } from './utils/paths';
 
 // Создание минимального валидного Word документа
 const createWordTemplate = () => {
@@ -57,12 +58,8 @@ const createWordTemplate = () => {
 
   const buffer = zip.generate({ type: 'nodebuffer', compression: 'DEFLATE' });
   
-  const templateDir = path.join(__dirname, '../templates');
-  if (!fs.existsSync(templateDir)) {
-    fs.mkdirSync(templateDir, { recursive: true });
-  }
-  
-  const templatePath = path.join(templateDir, 'act-template.docx');
+  ensureDirectoryExists(PATHS.templates);
+  const templatePath = PATHS.actTemplate;
   fs.writeFileSync(templatePath, buffer);
   
   console.log('✅ Шаблон act-template.docx создан успешно:', templatePath);

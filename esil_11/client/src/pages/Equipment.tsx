@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { equipmentAPI, importExportAPI } from '../api/api';
 import { EquipmentModal } from '../components/EquipmentModal';
 
@@ -8,6 +9,7 @@ export default function Equipment() {
   const [editingEquipment, setEditingEquipment] = useState<any>(null);
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { data: equipment, isLoading } = useQuery({
     queryKey: ['equipment', sort],
     queryFn: () => equipmentAPI.getAll({ sort }).then((res) => res.data),
@@ -84,7 +86,7 @@ export default function Equipment() {
       <div className="page-header">
         <h1>Оборудование</h1>
         <div className="page-actions">
-          <select value={sort} onChange={e => setSort(e.target.value as any)} className="sort-select">
+          <select value={sort} onChange={e => setSort(e.target.value as any)} className="sort-select" title="Сортировка оборудования">
             <option value="newest">Сначала новые</option>
             <option value="oldest">Сначала старые</option>
           </select>
@@ -119,7 +121,18 @@ export default function Equipment() {
             {equipment?.map((item: any) => (
               <tr key={item.id}>
                 <td>{item.inventoryNumber}</td>
-                <td>{item.name}</td>
+                <td>
+                  <a 
+                    href="#" 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(`/equipment/${item.id}`);
+                    }}
+                    className="equipment-link"
+                  >
+                    {item.name}
+                  </a>
+                </td>
                 <td>{item.category || '-'}</td>
                 <td>{item.type}</td>
                 <td>{item.model}</td>

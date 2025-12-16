@@ -28,12 +28,6 @@ export default function Acts() {
     }
   };
 
-  const handlePreview = (actId: string) => {
-    const token = localStorage.getItem('token');
-    const url = `http://localhost:5000/api/acts/${actId}/preview?token=${token}`;
-    window.open(url, '_blank');
-  };
-
   const handleDeleteAct = async (actId: string, actNumber: string) => {
     if (confirm(`Вы уверены, что хотите удалить акт №${actNumber}?`)) {
       try {

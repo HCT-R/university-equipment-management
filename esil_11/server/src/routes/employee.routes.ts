@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../index';
 import { authMiddleware } from '../middleware/auth.middleware';
+import logger from '../utils/logger';
 
 const router = Router();
 
@@ -38,6 +39,32 @@ router.get('/:id', async (req, res) => {
     res.json(employee);
   } catch (error) {
     res.status(500).json({ error: 'Ошибка при получении сотрудника' });
+  }
+});
+
+// Получить историю оборудования сотрудника
+router.get('/:id/history', async (req, res) => {
+  try {
+    const history = await prisma.equipmentHistory.findMany({
+      where: { employeeId: req.params.id },
+      include: {
+        equipment: true,
+        act: {
+          include: {
+            receiver: true,
+          },
+        },
+      },
+      orderBy: { date: 'desc' },
+    });
+    
+    res.json(history);
+  } catch (error: any) {
+    logger.error('Get employee history error:', {
+      employeeId: req.params.id,
+      error: error.message
+    });
+    res.status(500).json({ error: 'Ошибка при получении истории сотрудника' });
   }
 });
 
@@ -87,7 +114,10 @@ router.delete('/:id', async (req, res) => {
     await prisma.employee.delete({ where: { id: req.params.id } });
     res.json({ message: 'Сотрудник удален' });
   } catch (error: any) {
-    console.error('Delete employee error:', error);
+    logger.error('Delete employee error:', {
+      employeeId: req.params.id,
+      error: error.message
+    });
     res.status(500).json({ error: 'Ошибка при удалении сотрудника' });
   }
 });

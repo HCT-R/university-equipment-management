@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../index';
 import { authMiddleware } from '../middleware/auth.middleware';
+import logger from '../utils/logger';
 
 const router = Router();
 
@@ -115,10 +116,13 @@ router.post('/', async (req, res) => {
           data: {
             equipmentId: item.equipmentId,
             actId: act.id,
+            employeeId: receiverId,
             action: 'TRANSFER',
+            fromLocation: transferFrom || 'Склад',
+            toLocation: act.receiver.department,
             performedById: receiverId,
             date: new Date(actDate),
-            notes: `Передано по акту ${finalActNumber}`,
+            notes: `Передано ${act.receiver.lastName} ${act.receiver.firstName} по акту №${finalActNumber}`,
           },
         });
       } else if (actType === 'RETURN') {
@@ -134,10 +138,13 @@ router.post('/', async (req, res) => {
           data: {
             equipmentId: item.equipmentId,
             actId: act.id,
+            employeeId: receiverId,
             action: 'RETURN',
+            fromLocation: act.receiver.department,
+            toLocation: 'Склад',
             performedById: receiverId,
             date: new Date(actDate),
-            notes: `Возвращено по акту ${finalActNumber}`,
+            notes: `Возвращено от ${act.receiver.lastName} ${act.receiver.firstName} по акту №${finalActNumber}`,
           },
         });
       } else if (actType === 'WRITE_OFF') {
@@ -153,10 +160,13 @@ router.post('/', async (req, res) => {
           data: {
             equipmentId: item.equipmentId,
             actId: act.id,
+            employeeId: receiverId,
             action: 'WRITE_OFF',
+            fromLocation: act.receiver.department,
+            toLocation: 'Списано',
             performedById: receiverId,
             date: new Date(actDate),
-            notes: `Списано по акту ${finalActNumber}`,
+            notes: `Списано по акту №${finalActNumber}`,
           },
         });
       } else if (actType === 'REPAIR') {
@@ -171,10 +181,13 @@ router.post('/', async (req, res) => {
           data: {
             equipmentId: item.equipmentId,
             actId: act.id,
+            employeeId: receiverId,
             action: 'REPAIR',
+            fromLocation: act.receiver.department || 'Текущее местоположение',
+            toLocation: 'Ремонт',
             performedById: receiverId,
             date: new Date(actDate),
-            notes: `Отправлено в ремонт по акту ${finalActNumber}`,
+            notes: `Отправлено в ремонт по акту №${finalActNumber}`,
           },
         });
       }
@@ -182,7 +195,13 @@ router.post('/', async (req, res) => {
     
     res.status(201).json(act);
   } catch (error) {
-    console.error(error);
+    const err = error as Error;
+    logger.error('Error creating act:', { 
+      error: err.message, 
+      stack: err.stack,
+      url: req.url,
+      actData: { type: req.body.type, date: req.body.date }
+    });
     res.status(500).json({ error: 'Ошибка при создании акта' });
   }
 });
@@ -433,7 +452,13 @@ router.get('/:id/pdf', async (req, res) => {
     res.send(Buffer.from(pdf));
 
   } catch (error) {
-    console.error('Error generating PDF:', error);
+    const err = error as Error;
+    logger.error('Error generating PDF:', { 
+      error: err.message, 
+      stack: err.stack,
+      url: req.url,
+      actId: req.params.id
+    });
     res.status(500).json({ error: 'Ошибка при генерации PDF' });
   }
 });

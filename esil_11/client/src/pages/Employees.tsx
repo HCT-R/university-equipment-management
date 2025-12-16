@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { employeeAPI, importExportAPI } from '../api/api';
 import { EmployeeModal } from '../components/EmployeeModal';
 
 export default function Employees() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<any>(null);
+  const navigate = useNavigate();
   
   const { data: employees, isLoading, refetch } = useQuery({
     queryKey: ['employees'],
@@ -63,6 +65,7 @@ export default function Employees() {
               <th>Подразделение</th>
               <th>Телефон</th>
               <th>Email</th>
+              <th>ИИН</th>
               <th>Оборудование</th>
               <th>Действия</th>
             </tr>
@@ -77,9 +80,17 @@ export default function Employees() {
                 <td>{emp.department}</td>
                 <td>{emp.phone || '-'}</td>
                 <td>{emp.email || '-'}</td>
+                <td>{emp.iin || '-'}</td>
                 <td>{emp.equipment?.length || 0}</td>
                 <td>
                   <div className="action-buttons">
+                    <button
+                      className="btn btn-primary action-button"
+                      onClick={() => navigate(`/employees/${emp.id}/history`)}
+                      title="Просмотреть историю оборудования"
+                    >
+                      История
+                    </button>
                     <button
                       className="btn btn-secondary action-button"
                       onClick={() => {

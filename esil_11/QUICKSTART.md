@@ -1,6 +1,46 @@
 # 🚀 Быстрый старт
 
-## Перед запуском
+## Метод 1: Docker (Самый простой) 🐳
+
+### 1. Установите Docker
+- Windows/macOS: [Docker Desktop](https://www.docker.com/products/docker-desktop)
+- Linux: `curl -fsSL https://get.docker.com -o get-docker.sh && sh get-docker.sh`
+
+### 2. Настройте переменные окружения
+```bash
+# Скопируйте шаблон
+copy .env.example .env  # Windows
+cp .env.example .env    # Linux/macOS
+
+# Отредактируйте .env (измените пароли!)
+notepad .env  # Windows
+nano .env     # Linux/macOS
+```
+
+### 3. Запустите проект
+```bash
+# Windows
+.\deploy.bat
+
+# Linux/macOS
+chmod +x deploy.sh
+./deploy.sh
+```
+
+### 4. Откройте в браузере
+- **Приложение:** http://localhost
+- **Email:** admin@university.com
+- **Пароль:** admin123
+
+✅ **Готово!** Проект запущен в Docker контейнерах.
+
+📖 Подробнее: [DOCKER_DEPLOYMENT.md](DOCKER_DEPLOYMENT.md)
+
+---
+
+## Метод 2: Локальная установка (Для разработчиков) 💻
+
+### Перед запуском
 
 ### 1. Настройка PostgreSQL
 

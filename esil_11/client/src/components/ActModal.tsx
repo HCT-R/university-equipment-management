@@ -166,6 +166,7 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
               value={actDate}
               onChange={e => setActDate(e.target.value)}
               required
+              title="Выберите дату акта"
             />
           </div>
 

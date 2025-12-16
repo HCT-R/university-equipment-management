@@ -1,10 +1,11 @@
 import axios from 'axios';
+import { log } from './utils/logger';
 
 const API_URL = 'http://localhost:5000/api';
 
 async function createTestUser() {
   try {
-    console.log('Создание тестового пользователя...');
+    log.info('Создание тестового пользователя...');
     
     const response = await axios.post(`${API_URL}/auth/register`, {
       email: 'admin@university.com',
@@ -14,18 +15,18 @@ async function createTestUser() {
       role: 'ADMIN'
     });
 
-    console.log('✅ Пользователь успешно создан!');
-    console.log('\n📧 Email: admin@university.com');
-    console.log('🔑 Пароль: admin123');
-    console.log('👤 Роль: ADMIN');
-    console.log('\nТокен:', response.data.token);
+    log.info('✅ Пользователь успешно создан!');
+    log.info('\n📧 Email: admin@university.com');
+    log.info('🔑 Пароль: admin123');
+    log.info('👤 Роль: ADMIN');
+    log.info('\nТокен:', response.data.token);
   } catch (error: any) {
     if (error.response?.data?.error === 'Пользователь уже существует') {
       console.log('✅ Пользователь уже создан ранее!');
       console.log('\n📧 Email: admin@university.com');
       console.log('🔑 Пароль: admin123');
     } else {
-      console.error('❌ Ошибка:', error.response?.data || error.message);
+      log.error('❌ Ошибка:', error.response?.data || error.message);
     }
   }
 }

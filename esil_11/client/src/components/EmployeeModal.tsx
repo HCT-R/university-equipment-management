@@ -18,6 +18,7 @@ export const EmployeeModal = ({ isOpen, onClose, onSuccess, employee }: Employee
     department: '',
     phone: '',
     email: '',
+    iin: '',
   });
   const [loading, setLoading] = useState(false);
 
@@ -31,6 +32,7 @@ export const EmployeeModal = ({ isOpen, onClose, onSuccess, employee }: Employee
         department: employee.department || '',
         phone: employee.phone || '',
         email: employee.email || '',
+        iin: employee.iin || '',
       });
     } else {
       setFormData({
@@ -41,6 +43,7 @@ export const EmployeeModal = ({ isOpen, onClose, onSuccess, employee }: Employee
         department: '',
         phone: '',
         email: '',
+        iin: '',
       });
     }
   }, [employee, isOpen]);
@@ -82,6 +85,7 @@ export const EmployeeModal = ({ isOpen, onClose, onSuccess, employee }: Employee
       department: '',
       phone: '',
       email: '',
+      iin: '',
     });
     onClose();
   };
@@ -170,6 +174,21 @@ export const EmployeeModal = ({ isOpen, onClose, onSuccess, employee }: Employee
               value={formData.phone}
               onChange={handleChange}
               placeholder="+7 (777) 123-45-67"
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="iin">ИИН</label>
+            <input
+              id="iin"
+              type="text"
+              name="iin"
+              value={formData.iin}
+              onChange={handleChange}
+              placeholder="123456789012"
+              maxLength={12}
+              pattern="[0-9]{12}"
+              title="ИИН должен состоять из 12 цифр"
             />
           </div>
 

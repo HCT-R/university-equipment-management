@@ -1,0 +1,380 @@
+import { useState, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useParams, useNavigate } from 'react-router-dom';
+import { equipmentAPI } from '../api/api';
+import axios from 'axios';
+import './EquipmentDetail.css';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+interface EquipmentImage {
+  id: string;
+  imageUrl: string;
+  isPrimary: boolean;
+  createdAt: string;
+}
+
+interface Equipment {
+  id: string;
+  inventoryNumber: string;
+  name: string;
+  category?: string;
+  type: string;
+  model?: string;
+  serialNumber?: string;
+  manufacturer?: string;
+  purchaseDate?: string;
+  price?: number;
+  warrantyExpiry?: string;
+  repairCost?: number;
+  status: string;
+  description?: string;
+  imageUrl?: string;
+  images?: EquipmentImage[];
+  assignedTo?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    middleName?: string;
+    department: string;
+    position: string;
+    phone?: string;
+  };
+  history: Array<{
+    id: string;
+    action: string;
+    date: string;
+    notes?: string;
+    fromLocation?: string;
+    toLocation?: string;
+  }>;
+}
+
+export default function EquipmentDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+
+  const { data: equipment, isLoading } = useQuery<Equipment>({
+    queryKey: ['equipment', id],
+    queryFn: () => equipmentAPI.getById(id!).then(res => res.data),
+    enabled: !!id,
+  });
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    const formData = new FormData();
+    Array.from(files).forEach(file => {
+      formData.append('images', file);
+    });
+
+    setUploading(true);
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(
+        `/api/equipment/${id}/images`,
+        formData,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'multipart/form-data',
+          },
+        }
+      );
+      queryClient.invalidateQueries({ queryKey: ['equipment', id] });
+      queryClient.invalidateQueries({ queryKey: ['equipment'] });
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    } catch (error) {
+      alert('Ошибка при загрузке изображений');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDeleteImage = async (imageId: string) => {
+    if (!confirm('Удалить это изображение?')) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      await axios.delete(`/api/equipment/${id}/images/${imageId}`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      queryClient.invalidateQueries({ queryKey: ['equipment', id] });
+      queryClient.invalidateQueries({ queryKey: ['equipment'] });
+      setSelectedImageIndex(0);
+    } catch (error) {
+      alert('Ошибка при удалении изображения');
+    }
+  };
+
+  const handleSetPrimaryImage = async (imageId: string) => {
+    try {
+      const token = localStorage.getItem('token');
+      await axios.put(
+        `/api/equipment/${id}/images/${imageId}/primary`,
+        {},
+        {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }
+      );
+      queryClient.invalidateQueries({ queryKey: ['equipment', id] });
+      queryClient.invalidateQueries({ queryKey: ['equipment'] });
+    } catch (error) {
+      alert('Ошибка при установке основного изображения');
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    const labels: Record<string, string> = {
+      AVAILABLE: 'Доступно',
+      IN_USE: 'В использовании',
+      MAINTENANCE: 'На обслуживании',
+      REPAIR: 'В ремонте',
+      RETIRED: 'Списано',
+    };
+    return labels[status] || status;
+  };
+
+  const getTypeLabel = (type: string) => {
+    const labels: Record<string, string> = {
+      LAPTOP: 'Ноутбук',
+      DESKTOP: 'Настольный ПК',
+      PRINTER: 'Принтер',
+      SCANNER: 'Сканер',
+      MONITOR: 'Монитор',
+      OTHER: 'Другое',
+    };
+    return labels[type] || type;
+  };
+
+  if (isLoading) return <div className="loading">Загрузка...</div>;
+  if (!equipment) return <div className="error">Оборудование не найдено</div>;
+
+  const images = equipment.images || [];
+  const currentImage = images[selectedImageIndex];
+
+  // Если нет записей в images, но есть старое imageUrl, показываем его
+  const hasLegacyImage = !images.length && equipment.imageUrl;
+
+  return (
+    <div className="equipment-detail">
+      <div className="detail-header">
+        <button className="btn-back" onClick={() => navigate('/equipment')}>
+          ← Назад
+        </button>
+        <h1>{equipment.name}</h1>
+      </div>
+
+      <div className="detail-content">
+        <div className="detail-main">
+          <div className="image-section">
+            {images.length > 0 ? (
+              <>
+                <div className="equipment-image-container">
+                  <img
+                    src={`${API_URL}${currentImage.imageUrl}`}
+                    alt={equipment.name}
+                    className="equipment-image"
+                  />
+                  <button
+                    className="btn-delete-image"
+                    onClick={() => handleDeleteImage(currentImage.id)}
+                    title="Удалить изображение"
+                  >
+                    ×
+                  </button>
+                  {!currentImage.isPrimary && (
+                    <button
+                      className="btn-set-primary"
+                      onClick={() => handleSetPrimaryImage(currentImage.id)}
+                      title="Сделать основным"
+                    >
+                      ★
+                    </button>
+                  )}
+                  {currentImage.isPrimary && (
+                    <span className="primary-badge" title="Основное изображение">★</span>
+                  )}
+                </div>
+
+                {images.length > 1 && (
+                  <div className="image-thumbnails">
+                    {images.map((img, index) => (
+                      <div
+                        key={img.id}
+                        className={`thumbnail ${index === selectedImageIndex ? 'active' : ''} ${img.isPrimary ? 'primary' : ''}`}
+                        onClick={() => setSelectedImageIndex(index)}
+                      >
+                        <img src={`${API_URL}${img.imageUrl}`} alt={`${equipment.name} ${index + 1}`} />
+                        {img.isPrimary && <span className="thumbnail-star">★</span>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : hasLegacyImage ? (
+              <div className="equipment-image-container">
+                <img
+                  src={`${API_URL}${equipment.imageUrl}`}
+                  alt={equipment.name}
+                  className="equipment-image"
+                />
+              </div>
+            ) : (
+              <div className="equipment-image-placeholder">
+                <span>Нет изображений</span>
+              </div>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleImageUpload}
+              className="file-input-hidden"
+              aria-label="Загрузить изображения оборудования"
+            />
+            <button
+              className="btn-upload"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+            >
+              {uploading ? 'Загрузка...' : images.length > 0 ? 'Добавить фото' : 'Загрузить фото'}
+            </button>
+            {images.length > 0 && (
+              <span className="image-count">{images.length} фото</span>
+            )}
+          </div>
+
+          <div className="info-section">
+            <div className="info-grid">
+              <div className="info-item">
+                <label>Инвентарный номер</label>
+                <span>{equipment.inventoryNumber}</span>
+              </div>
+
+              <div className="info-item">
+                <label>Цена покупки</label>
+                <span>{equipment.price ? `$${equipment.price.toFixed(2)}` : '-'}</span>
+              </div>
+
+              <div className="info-item">
+                <label>Тип</label>
+                <span>{getTypeLabel(equipment.type)}</span>
+              </div>
+
+              <div className="info-item">
+                <label>Стоимость ремонта</label>
+                <span>{equipment.repairCost ? `$${equipment.repairCost.toFixed(2)}` : '-'}</span>
+              </div>
+
+              <div className="info-item">
+                <label>Категория</label>
+                <span>{equipment.category || '-'}</span>
+              </div>
+
+              <div className="info-item">
+                <label>Статус</label>
+                <span className={`status-badge status-${equipment.status.toLowerCase()}`}>
+                  {getStatusLabel(equipment.status)}
+                </span>
+              </div>
+
+              <div className="info-item">
+                <label>Модель</label>
+                <span>{equipment.model || '-'}</span>
+              </div>
+
+              <div className="info-item">
+                <label>Серийный номер</label>
+                <span>{equipment.serialNumber || '-'}</span>
+              </div>
+
+              <div className="info-item">
+                <label>Производитель</label>
+                <span>{equipment.manufacturer || '-'}</span>
+              </div>
+
+              <div className="info-item">
+                <label>Дата покупки</label>
+                <span>
+                  {equipment.purchaseDate
+                    ? new Date(equipment.purchaseDate).toLocaleDateString('ru-RU')
+                    : '-'}
+                </span>
+              </div>
+
+              <div className="info-item">
+                <label>Окончание гарантии</label>
+                <span>
+                  {equipment.warrantyExpiry
+                    ? new Date(equipment.warrantyExpiry).toLocaleDateString('ru-RU')
+                    : '-'}
+                </span>
+              </div>
+
+              {equipment.assignedTo && (
+                <div className="info-item full-width">
+                  <label>Закреплено за</label>
+                  <div className="assignee-info">
+                    <div>
+                      <strong>
+                        {equipment.assignedTo.lastName} {equipment.assignedTo.firstName}{' '}
+                        {equipment.assignedTo.middleName}
+                      </strong>
+                    </div>
+                    <div>{equipment.assignedTo.position}</div>
+                    <div>{equipment.assignedTo.department}</div>
+                    {equipment.assignedTo.phone && <div>{equipment.assignedTo.phone}</div>}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {equipment.description && (
+              <div className="description-section">
+                <label>Описание</label>
+                <p>{equipment.description}</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="detail-sidebar">
+          <div className="history-section">
+            <h3>История изменений</h3>
+            {equipment.history && equipment.history.length > 0 ? (
+              <div className="history-list">
+                {equipment.history.map(item => (
+                  <div key={item.id} className="history-item">
+                    <div className="history-date">
+                      {new Date(item.date).toLocaleString('ru-RU')}
+                    </div>
+                    <div className="history-action">{item.action}</div>
+                    {(item.fromLocation || item.toLocation) && (
+                      <div className="history-location">
+                        {item.fromLocation && <span className="location-from">{item.fromLocation}</span>}
+                        {item.fromLocation && item.toLocation && <span className="location-arrow"> → </span>}
+                        {item.toLocation && <span className="location-to">{item.toLocation}</span>}
+                      </div>
+                    )}
+                    {item.notes && <div className="history-notes">{item.notes}</div>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="no-history">История пуста</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

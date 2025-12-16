@@ -15,8 +15,18 @@
 - [x] Исправить схему базы данных
 - [x] Создать модальные окна для Equipment и Employees
 - [x] Добавить функционал создания сотрудников в ActModal
+- [x] Добавить AI ассистента для запросов по оборудованию
+- [x] Создать страницы деталей оборудования с загрузкой фото
+- [x] Добавить поле ИИН для сотрудников
+- [x] Реализовать детальную историю оборудования и сотрудников
+- [x] Добавить навигацию к истории сотрудников
+- [x] Обновить отображение истории с локациями
+- [x] Настроить переменные окружения для production
+- [x] Создать Docker контейнеризацию (production + development)
+- [x] Настроить Nginx reverse proxy
+- [x] Создать документацию по deployment
 
-## Статус проекта: ✅ ГОТОВ К РАБОТЕ (85%)
+## Статус проекта: ✅ ГОТОВ К PRODUCTION (65% - требуется настройка безопасности)
 
 ## Описание проекта
 
@@ -32,9 +42,29 @@
 
 ### Технологический стек:
 - Backend: Node.js + Express + TypeScript
-- Frontend: React + TypeScript
+- Frontend: React + TypeScript + Vite
 - База данных: PostgreSQL
 - ORM: Prisma
 - Excel: xlsx, exceljs
 - Word: docxtemplater
 - Аутентификация: JWT
+- Контейнеризация: Docker + Docker Compose
+- Web Server: Nginx (в Docker)
+- AI: OpenAI API для ассистента
+
+### Production Deployment:
+- Docker multi-stage builds для оптимизации размера образов
+- Nginx для frontend с gzip и кэшированием
+- Health checks для всех сервисов
+- Volumes для PostgreSQL и uploads
+- Переменные окружения для конфигурации
+- Alpine Linux для минимального размера образов
+- Puppeteer с Chromium для генерации Word документов
+
+### Документация:
+- README.md - общая информация и установка
+- QUICKSTART.md - быстрый старт (Docker + локальная установка)
+- DOCKER_DEPLOYMENT.md - подробная документация по Docker
+- ENV_CONFIGURATION.md - настройка переменных окружения
+- PRODUCTION_READINESS.md - оценка готовности к production
+- USER_GUIDE.md - руководство пользователя

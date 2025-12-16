@@ -8,6 +8,8 @@ import fs from 'fs';
 import path from 'path';
 import { prisma } from '../index';
 import { authMiddleware } from '../middleware/auth.middleware';
+import logger from '../utils/logger';
+import { PATHS } from '../utils/paths';
 
 const router = Router();
 const upload = multer({ dest: 'uploads/' });
@@ -46,7 +48,12 @@ router.post('/equipment/import', upload.single('file'), async (req: Request, res
         });
         imported.push(equipment);
       } catch (error) {
-        console.error(`Ошибка импорта строки:`, error);
+        const err = error as Error;
+        logger.error('Equipment import row error:', {
+          error: err.message,
+          rowData: row,
+          stack: err.stack
+        });
       }
     }
 
@@ -55,7 +62,12 @@ router.post('/equipment/import', upload.single('file'), async (req: Request, res
 
     res.json({ message: `Импортировано ${imported.length} записей`, data: imported });
   } catch (error) {
-    console.error(error);
+    const err = error as Error;
+    logger.error('Equipment import error:', {
+      error: err.message,
+      stack: err.stack,
+      url: req.url
+    });
     res.status(500).json({ error: 'Ошибка при импорте' });
   }
 });
@@ -118,7 +130,12 @@ router.get('/equipment/export', async (req: Request, res: Response) => {
     await workbook.xlsx.write(res);
     res.end();
   } catch (error) {
-    console.error(error);
+    const err = error as Error;
+    logger.error('Employees export error:', {
+      error: err.message,
+      stack: err.stack,
+      url: req.url
+    });
     res.status(500).json({ error: 'Ошибка при экспорте' });
   }
 });
@@ -143,7 +160,7 @@ router.get('/act/:id/export', async (req: Request, res: Response) => {
     }
 
     // Шаблон Word
-    const templatePath = path.join(__dirname, '../../templates/act-template.docx');
+    const templatePath = PATHS.actTemplate;
     
     // Проверяем существование шаблона, если нет - создаем простой документ
     if (!fs.existsSync(templatePath)) {
@@ -204,7 +221,13 @@ router.get('/act/:id/export', async (req: Request, res: Response) => {
     res.setHeader('Content-Disposition', `attachment; filename=act-${act.actNumber}.docx`);
     res.send(buf);
   } catch (error) {
-    console.error(error);
+    const err = error as Error;
+    logger.error('Act generation error:', {
+      error: err.message,
+      stack: err.stack,
+      url: req.url,
+      actData: req.body
+    });
     res.status(500).json({ error: 'Ошибка при экспорте акта' });
   }
 });
@@ -238,7 +261,12 @@ router.post('/employees/import', upload.single('file'), async (req: Request, res
         });
         imported.push(employee);
       } catch (error) {
-        console.error(`Ошибка импорта строки:`, error);
+        const err = error as Error;
+        logger.error('Employee import row error:', {
+          error: err.message,
+          rowData: row,
+          stack: err.stack
+        });
       }
     }
 
@@ -246,7 +274,12 @@ router.post('/employees/import', upload.single('file'), async (req: Request, res
 
     res.json({ message: `Импортировано ${imported.length} сотрудников`, data: imported });
   } catch (error) {
-    console.error(error);
+    const err = error as Error;
+    logger.error('Employees import error:', {
+      error: err.message,
+      stack: err.stack,
+      url: req.url
+    });
     res.status(500).json({ error: 'Ошибка при импорте сотрудников' });
   }
 });
@@ -300,7 +333,12 @@ router.get('/employees/export', async (req: Request, res: Response) => {
     await workbook.xlsx.write(res);
     res.end();
   } catch (error) {
-    console.error(error);
+    const err = error as Error;
+    logger.error('Employees export error:', {
+      error: err.message,
+      stack: err.stack,
+      url: req.url
+    });
     res.status(500).json({ error: 'Ошибка при экспорте сотрудников' });
   }
 });

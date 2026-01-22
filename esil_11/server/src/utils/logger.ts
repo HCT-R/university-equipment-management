@@ -1,9 +1,27 @@
 import winston from 'winston';
 import path from 'path';
+import fs from 'fs';
 import { PATHS } from './paths';
 
 // Используем конфигурированную директорию логов
 const logsDir = PATHS.logs;
+
+// В Docker/production используем только console logging
+const isDocker = process.env.NODE_ENV === 'production' || process.env.DOCKER === 'true';
+
+// Проверяем, можем ли мы писать в директорию логов (только для dev)
+let canWriteToLogs = false;
+if (!isDocker) {
+  try {
+    if (!fs.existsSync(logsDir)) {
+      fs.mkdirSync(logsDir, { recursive: true });
+    }
+    fs.accessSync(logsDir, fs.constants.W_OK);
+    canWriteToLogs = true;
+  } catch (e) {
+    console.warn(`Cannot write to logs directory ${logsDir}, using console-only logging`);
+  }
+}
 
 // Конфигурация форматирования логов
 const logFormat = winston.format.combine(
@@ -43,63 +61,106 @@ if (process.env.NODE_ENV !== 'production') {
       )
     })
   );
+} else {
+  // Console транспорт для production в Docker
+  transports.push(
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.timestamp(),
+        winston.format.json()
+      )
+    })
+  );
 }
 
-// File транспорты для production и важных логов
-transports.push(
-  // Все логи
-  new winston.transports.File({
-    filename: path.join(logsDir, 'app.log'),
-    format: logFormat,
-    maxsize: 5242880, // 5MB
-    maxFiles: 5,
-    tailable: true
-  }),
-  
-  // Только ошибки
-  new winston.transports.File({
-    filename: path.join(logsDir, 'error.log'),
-    level: 'error',
-    format: logFormat,
-    maxsize: 5242880, // 5MB
-    maxFiles: 5,
-    tailable: true
-  }),
-  
-  // HTTP запросы (access log)
-  new winston.transports.File({
-    filename: path.join(logsDir, 'access.log'),
-    format: logFormat,
-    maxsize: 10485760, // 10MB
-    maxFiles: 3,
-    tailable: true
-  })
-);
+// File транспорты только если есть права на запись
+if (canWriteToLogs) {
+  transports.push(
+    // Все логи
+    new winston.transports.File({
+      filename: path.join(logsDir, 'app.log'),
+      format: logFormat,
+      maxsize: 5242880, // 5MB
+      maxFiles: 5,
+      tailable: true
+    }),
+    
+    // Только ошибки
+    new winston.transports.File({
+      filename: path.join(logsDir, 'error.log'),
+      level: 'error',
+      format: logFormat,
+      maxsize: 5242880, // 5MB
+      maxFiles: 5,
+      tailable: true
+    }),
+    
+    // HTTP запросы (access log)
+    new winston.transports.File({
+      filename: path.join(logsDir, 'access.log'),
+      format: logFormat,
+      maxsize: 10485760, // 10MB
+      maxFiles: 3,
+      tailable: true
+    })
+  );
+}
 
-// Создание основного логгера
-const logger = winston.createLogger({
-  level: process.env.LOG_LEVEL || 'info',
-  format: logFormat,
-  transports,
-  
-  // Обработка неперехваченных исключений
-  exceptionHandlers: [
+// Создание exception/rejection handlers - только для development
+const exceptionHandlers: winston.transport[] = [];
+const rejectionHandlers: winston.transport[] = [];
+
+if (canWriteToLogs && !isDocker) {
+  exceptionHandlers.push(
     new winston.transports.File({
       filename: path.join(logsDir, 'exceptions.log'),
       format: logFormat
     })
-  ],
-  
-  // Обработка неперехваченных Promise rejections
-  rejectionHandlers: [
+  );
+  rejectionHandlers.push(
     new winston.transports.File({
       filename: path.join(logsDir, 'rejections.log'),
       format: logFormat
     })
-  ],
-  
+  );
+}
+
+// Создание основного логгера
+const loggerOptions: winston.LoggerOptions = {
+  level: process.env.LOG_LEVEL || 'info',
+  format: logFormat,
+  transports,
   exitOnError: false
-});
+};
+
+// Добавляем exception/rejection handlers только если они есть
+if (exceptionHandlers.length > 0) {
+  loggerOptions.exceptionHandlers = exceptionHandlers;
+}
+if (rejectionHandlers.length > 0) {
+  loggerOptions.rejectionHandlers = rejectionHandlers;
+}
+
+const logger = winston.createLogger(loggerOptions);
+
+// HTTP транспорты
+const httpTransports: winston.transport[] = [];
+if (canWriteToLogs) {
+  httpTransports.push(
+    new winston.transports.File({
+      filename: path.join(logsDir, 'access.log')
+    })
+  );
+} else {
+  httpTransports.push(
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.timestamp(),
+        winston.format.json()
+      )
+    })
+  );
+}
 
 // Специальный логгер для HTTP запросов
 export const httpLogger = winston.createLogger({
@@ -108,11 +169,7 @@ export const httpLogger = winston.createLogger({
     winston.format.timestamp(),
     winston.format.json()
   ),
-  transports: [
-    new winston.transports.File({
-      filename: path.join(logsDir, 'access.log')
-    })
-  ]
+  transports: httpTransports
 });
 
 // Middleware для логирования HTTP запросов

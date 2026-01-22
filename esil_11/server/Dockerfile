@@ -67,8 +67,9 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/templates ./templates
 COPY --from=builder /app/package*.json ./
 
-# Создаем директорию для загрузок
-RUN mkdir -p uploads/equipment && chown -R node:node uploads
+# Создаем директорию для загрузок и исправляем права
+RUN mkdir -p uploads/equipment logs && \
+    chown -R node:node uploads logs node_modules prisma
 
 # Используем непривилегированного пользователя
 USER node

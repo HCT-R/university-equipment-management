@@ -41,10 +41,10 @@ export default function Employees() {
   }, [employees, searchQuery, departmentFilter, positionFilter]);
 
   // Получение уникальных подразделений и должностей
-  const { departments, positions } = useMemo(() => {
+  const { departments, positions } = useMemo<{ departments: string[], positions: string[] }>(() => {
     if (!employees) return { departments: [], positions: [] };
-    const deps = new Set(employees.map((emp: any) => emp.department).filter(Boolean));
-    const pos = new Set(employees.map((emp: any) => emp.position).filter(Boolean));
+    const deps = new Set<string>(employees.map((emp: any) => emp.department).filter(Boolean));
+    const pos = new Set<string>(employees.map((emp: any) => emp.position).filter(Boolean));
     return {
       departments: Array.from(deps).sort(),
       positions: Array.from(pos).sort()
@@ -119,6 +119,7 @@ export default function Employees() {
                 value={departmentFilter}
                 onChange={(e) => setDepartmentFilter(e.target.value)}
                 className="form-control filter-select"
+                title="Фильтр по подразделению"
               >
                 <option value="">Все подразделения</option>
                 {departments.map((dep: string) => (
@@ -133,6 +134,7 @@ export default function Employees() {
                 value={positionFilter}
                 onChange={(e) => setPositionFilter(e.target.value)}
                 className="form-control filter-select"
+                title="Фильтр по должности"
               >
                 <option value="">Все должности</option>
                 {positions.map((pos: string) => (
@@ -169,7 +171,7 @@ export default function Employees() {
           <tbody>
             {filteredEmployees.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: 'center', padding: '2rem' }}>
+                <td colSpan={8} className="empty-table-cell">
                   {hasActiveFilters ? 'Ничего не найдено по заданным фильтрам' : 'Нет сотрудников'}
                 </td>
               </tr>

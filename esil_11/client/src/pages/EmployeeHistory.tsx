@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import { api } from '../api/api';
+import './EmployeeHistory.css';
 
 interface HistoryItem {
   id: string;
@@ -40,10 +41,7 @@ export default function EmployeeHistory() {
   const { data: employee } = useQuery<Employee>({
     queryKey: ['employee', id],
     queryFn: async () => {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API_URL}/api/employees/${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await api.get(`/employees/${id}`);
       return response.data;
     },
     enabled: !!id,
@@ -52,10 +50,7 @@ export default function EmployeeHistory() {
   const { data: history, isLoading } = useQuery<HistoryItem[]>({
     queryKey: ['employee-history', id],
     queryFn: async () => {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API_URL}/api/employees/${id}/history`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await api.get(`/employees/${id}/history`);
       return response.data;
     },
     enabled: !!id,
@@ -84,21 +79,20 @@ export default function EmployeeHistory() {
   if (isLoading) return <div className="loading">Загрузка...</div>;
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto' }}>
+    <div className="employee-history-container">
       <button 
         onClick={() => navigate('/employees')}
-        className="btn btn-secondary"
-        style={{ marginBottom: '1rem' }}
+        className="btn btn-secondary back-button"
       >
         ← Назад к сотрудникам
       </button>
 
       {employee && (
-        <div style={{ background: 'white', padding: '1.5rem', borderRadius: '8px', marginBottom: '2rem', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-          <h1 style={{ margin: '0 0 1rem 0', color: 'rgb(27, 80, 60)' }}>
+        <div className="employee-info-card">
+          <h1 className="employee-title">
             {employee.lastName} {employee.firstName} {employee.middleName}
           </h1>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+          <div className="employee-details-grid">
             <div>
               <strong>Должность:</strong> {employee.position}
             </div>
@@ -124,17 +118,17 @@ export default function EmployeeHistory() {
         </div>
       )}
 
-      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '8px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-        <h2 style={{ margin: '0 0 1.5rem 0', color: 'rgb(27, 80, 60)' }}>
+      <div className="history-section">
+        <h2 className="history-title">
           История оборудования
         </h2>
 
         {!history || history.length === 0 ? (
-          <p style={{ textAlign: 'center', color: '#999', padding: '2rem' }}>
+          <p className="no-history">
             История пуста
           </p>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div className="history-list">
             {history.map((item) => (
               <div
                 key={item.id}
@@ -145,51 +139,39 @@ export default function EmployeeHistory() {
                   borderLeft: `4px solid ${getActionColor(item.action)}`,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '0.5rem' }}>
+                <div className="history-header">
                   <div>
                     <span
-                      style={{
-                        background: getActionColor(item.action),
-                        color: 'white',
-                        padding: '0.25rem 0.75rem',
-                        borderRadius: '12px',
-                        fontSize: '0.875rem',
-                        fontWeight: '500',
-                      }}
+                      className="action-badge-styled"
+                      style={{ background: getActionColor(item.action) }}
                     >
                       {getActionLabel(item.action)}
                     </span>
                     {item.act && (
-                      <span style={{ marginLeft: '0.5rem', color: '#666', fontSize: '0.875rem' }}>
+                      <span className="history-date">
                         Акт №{item.act.actNumber}
                       </span>
                     )}
                   </div>
-                  <span style={{ color: '#666', fontSize: '0.875rem' }}>
+                  <span className="performed-by">
                     {new Date(item.date).toLocaleString('ru-RU')}
                   </span>
                 </div>
 
                 <div
-                  style={{
-                    cursor: 'pointer',
-                    color: 'rgb(27, 80, 60)',
-                    fontWeight: '500',
-                    fontSize: '1.1rem',
-                    marginBottom: '0.5rem',
-                  }}
+                  className="equipment-name-link"
                   onClick={() => navigate(`/equipment/${item.equipment.id}`)}
                 >
                   {item.equipment.name}
                 </div>
 
-                <div style={{ color: '#666', fontSize: '0.875rem', marginBottom: '0.5rem' }}>
+                <div className="history-details">
                   Инв. №{item.equipment.inventoryNumber}
                   {item.equipment.model && ` • ${item.equipment.model}`}
                 </div>
 
                 {(item.fromLocation || item.toLocation) && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem', color: '#555' }}>
+                  <div className="location-info">
                     {item.fromLocation && (
                       <span style={{ padding: '0.25rem 0.75rem', background: '#e9ecef', borderRadius: '4px', fontSize: '0.875rem' }}>
                         {item.fromLocation}
@@ -205,7 +187,7 @@ export default function EmployeeHistory() {
                 )}
 
                 {item.notes && (
-                  <div style={{ color: '#666', fontSize: '0.875rem', fontStyle: 'italic' }}>
+                  <div className="history-notes">
                     {item.notes}
                   </div>
                 )}

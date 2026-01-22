@@ -234,3 +234,86 @@
   cursor: pointer;
   transition: background-color 0.2s;
 }
+
+/* Custom dropdown для шаблонов */
+.custom-dropdown {
+  position: relative;
+}
+
+.dropdown-options {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #ddd;
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 100;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.dropdown-option {
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.dropdown-option:last-child {
+  border-bottom: none;
+}
+
+.dropdown-option:hover {
+  background-color: rgba(27, 80, 60, 0.1);
+  color: rgb(27, 80, 60);
+}
+
+/* Стили для загрузки изображений */
+.file-input-hidden {
+  display: none;
+}
+
+.file-upload-container {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.file-upload-button {
+  padding: 8px 16px;
+  cursor: pointer;
+  background: #f0f0f0;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+  transition: background-color 0.2s;
+}
+
+.file-upload-button:hover {
+  background: #e0e0e0;
+}
+
+.file-name-text {
+  color: #666;
+}
+
+.image-preview-container {
+  margin-top: 10px;
+}
+
+.image-preview {
+  max-width: 200px;
+  max-height: 150px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* Стили для пустых состояний таблиц */
+.empty-table-cell {
+  text-align: center;
+  padding: 2rem;
+}

@@ -2,11 +2,28 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../index';
+import { validateBody } from '../middleware/validate.middleware';
+import { loginSchema, registerSchema } from '../schemas/validation.schemas';
+import { z } from 'zod';
 
 const router = Router();
 
+// Схема для регистрации с email
+const authRegisterSchema = z.object({
+  email: z.string().email('Некорректный email'),
+  password: z.string().min(6, 'Пароль должен содержать минимум 6 символов'),
+  firstName: z.string().min(1, 'Имя обязательно').optional(),
+  lastName: z.string().min(1, 'Фамилия обязательна').optional(),
+  role: z.enum(['ADMIN', 'USER']).default('USER'),
+});
+
+const authLoginSchema = z.object({
+  email: z.string().email('Некорректный email'),
+  password: z.string().min(1, 'Пароль обязателен'),
+});
+
 // Регистрация
-router.post('/register', async (req, res) => {
+router.post('/register', validateBody(authRegisterSchema), async (req, res) => {
   try {
     const { email, password, firstName, lastName, role } = req.body;
 
@@ -43,7 +60,7 @@ router.post('/register', async (req, res) => {
 });
 
 // Вход
-router.post('/login', async (req, res) => {
+router.post('/login', validateBody(authLoginSchema), async (req, res) => {
   try {
     const { email, password } = req.body;
 

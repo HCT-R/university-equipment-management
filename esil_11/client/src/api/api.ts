@@ -28,6 +28,13 @@ export const equipmentAPI = {
   assign: (id: string, employeeId: string) =>
     api.post(`/equipment/${id}/assign`, { employeeId }),
   unassign: (id: string) => api.post(`/equipment/${id}/unassign`),
+  uploadImage: (id: string, file: File) => {
+    const formData = new FormData();
+    formData.append('image', file);
+    return api.post(`/equipment/${id}/image`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
 };
 
 export const employeeAPI = {

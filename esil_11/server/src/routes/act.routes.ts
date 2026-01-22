@@ -259,7 +259,15 @@ router.get('/:id/pdf', async (req, res) => {
     }
 
     const puppeteer = require('puppeteer');
-    const browser = await puppeteer.launch({ headless: true });
+    const browser = await puppeteer.launch({ 
+      headless: true,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu'
+      ]
+    });
     const page = await browser.newPage();
 
     const getActTitle = (actType: string, transferFrom?: string) => {
@@ -419,12 +427,12 @@ router.get('/:id/pdf', async (req, res) => {
   <div class="signatures">
     <div class="signature">
       <p><strong>Передал:</strong></p>
-      <div class="signature-line"></div>
+      <div class="signature-line">${act.actType === 'RETURN' ? `${act.receiver.lastName} ${act.receiver.firstName[0]}.${act.receiver.middleName ? act.receiver.middleName[0] + '.' : ''}` : ''}</div>
       <div class="signature-text">(подпись)</div>
     </div>
     <div class="signature">
       <p><strong>Принял:</strong></p>
-      <div class="signature-line">${act.receiver.lastName} ${act.receiver.firstName[0]}.${act.receiver.middleName ? act.receiver.middleName[0] + '.' : ''}</div>
+      <div class="signature-line">${act.actType !== 'RETURN' ? `${act.receiver.lastName} ${act.receiver.firstName[0]}.${act.receiver.middleName ? act.receiver.middleName[0] + '.' : ''}` : ''}</div>
       <div class="signature-text">(подпись)</div>
     </div>
   </div>

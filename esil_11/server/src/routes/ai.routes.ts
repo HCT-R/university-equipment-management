@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import OpenAI from 'openai';
 import { prisma } from '../index';
-import { authMiddleware } from '../middleware/auth.middleware';import logger from '../utils/logger';
+import { authMiddleware } from '../middleware/auth.middleware';
+import { validateBody } from '../middleware/validate.middleware';
+import { aiQuerySchema } from '../schemas/validation.schemas';
+import logger from '../utils/logger';
 const router = Router();
 
 // Инициализация OpenAI (если нет ключа, используем mock)
@@ -177,13 +180,9 @@ async function processQuery(query: string) {
 }
 
 // Endpoint для AI-ассистента
-router.post('/query', async (req, res) => {
+router.post('/query', validateBody(aiQuerySchema), async (req, res) => {
   try {
     const { query } = req.body;
-
-    if (!query || typeof query !== 'string') {
-      return res.status(400).json({ error: 'Запрос обязателен' });
-    }
 
     const result = await processQuery(query);
     res.json(result);

@@ -40,6 +40,15 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
   const [loading, setLoading] = useState(false);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [equipmentSearch, setEquipmentSearch] = useState('');
+  const [showTransferByDropdown, setShowTransferByDropdown] = useState(false);
+
+  const transferByTemplates = [
+    'Жаншарипов А.Ж',
+    'Мұрсәлім А.С',
+    'Кенесбаев А.Е',
+    'Ералы А.',
+    'Елесеев Е.А'
+  ];
 
   useEffect(() => {
     if (isOpen) {
@@ -112,25 +121,14 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
   };
 
   const filteredEquipment = equipment.filter(eq => {
-    // Для передачи показываем только доступное оборудование
-    if (actType === 'TRANSFER' && eq.status !== 'AVAILABLE') {
-      return false;
-    }
-    // Для возврата показываем только оборудование в использовании
-    if (actType === 'RETURN' && eq.status !== 'IN_USE') {
-      return false;
-    }
-    // Для списания и ремонта показываем доступное оборудование
-    if ((actType === 'WRITE_OFF' || actType === 'REPAIR') && eq.status !== 'AVAILABLE') {
-      return false;
-    }
-    
     // Поиск по названию, инвентарному номеру или модели
-    return (
+    const matchesSearch = (
       eq.name.toLowerCase().includes(equipmentSearch.toLowerCase()) ||
       eq.inventoryNumber.toLowerCase().includes(equipmentSearch.toLowerCase()) ||
       (eq.model && eq.model.toLowerCase().includes(equipmentSearch.toLowerCase()))
     );
+    
+    return matchesSearch;
   });
 
   if (!isOpen) return null;
@@ -221,13 +219,32 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
 
           <div className="form-group">
             <label>Передал через</label>
-            <input
-              type="text"
-              value={transferBy}
-              onChange={e => setTransferBy(e.target.value)}
-              placeholder="Например: Иванов И.И."
-              title="Имя человека, передавшего оборудование"
-            />
+            <div className="custom-dropdown">
+              <input
+                type="text"
+                value={transferBy}
+                onChange={e => setTransferBy(e.target.value)}
+                onFocus={() => setShowTransferByDropdown(true)}
+                placeholder="Введите или выберите из списка"
+                title="Имя человека, передавшего оборудование"
+              />
+              {showTransferByDropdown && (
+                <div className="dropdown-options">
+                  {transferByTemplates.map((name, index) => (
+                    <div
+                      key={index}
+                      className="dropdown-option"
+                      onClick={() => {
+                        setTransferBy(name);
+                        setShowTransferByDropdown(false);
+                      }}
+                    >
+                      {name}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="form-group">

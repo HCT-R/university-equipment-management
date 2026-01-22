@@ -50,9 +50,9 @@ export default function Equipment() {
   }, [equipment, searchQuery, statusFilter, typeFilter, categoryFilter]);
 
   // Получение уникальных категорий из данных
-  const uniqueCategories = useMemo(() => {
+  const uniqueCategories = useMemo<string[]>(() => {
     if (!equipment) return [];
-    const categories = new Set(equipment.map((item: any) => item.category).filter(Boolean));
+    const categories = new Set<string>(equipment.map((item: any) => item.category).filter(Boolean));
     return Array.from(categories).sort();
   }, [equipment]);
 
@@ -170,6 +170,7 @@ export default function Equipment() {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="form-control filter-select"
+              title="Фильтр по статусу"
             >
               <option value="">Все статусы</option>
               <option value="AVAILABLE">Доступно</option>
@@ -184,6 +185,7 @@ export default function Equipment() {
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
               className="form-control filter-select"
+              title="Фильтр по типу оборудования"
             >
               <option value="">Все типы</option>
               <option value="LAPTOP">Ноутбук</option>
@@ -205,6 +207,7 @@ export default function Equipment() {
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="form-control filter-select"
+                title="Фильтр по категории"
               >
                 <option value="">Все категории</option>
                 {uniqueCategories.map((cat: string) => (
@@ -241,7 +244,7 @@ export default function Equipment() {
           <tbody>
             {filteredEquipment.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: 'center', padding: '2rem' }}>
+                <td colSpan={8} className="empty-table-cell">
                   {hasActiveFilters ? 'Ничего не найдено по заданным фильтрам' : 'Нет оборудования'}
                 </td>
               </tr>

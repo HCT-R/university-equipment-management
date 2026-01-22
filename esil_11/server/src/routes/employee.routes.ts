@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { prisma } from '../index';
 import { authMiddleware } from '../middleware/auth.middleware';
+import { validateBody, validateParams } from '../middleware/validate.middleware';
+import { createEmployeeSchema, updateEmployeeSchema, idParamSchema } from '../schemas/validation.schemas';
 import logger from '../utils/logger';
 
 const router = Router();
@@ -69,7 +71,7 @@ router.get('/:id/history', async (req, res) => {
 });
 
 // Создать сотрудника
-router.post('/', async (req, res) => {
+router.post('/', validateBody(createEmployeeSchema), async (req, res) => {
   try {
     const employee = await prisma.employee.create({
       data: req.body,
@@ -81,7 +83,7 @@ router.post('/', async (req, res) => {
 });
 
 // Обновить сотрудника
-router.put('/:id', async (req, res) => {
+router.put('/:id', validateBody(updateEmployeeSchema), async (req, res) => {
   try {
     const employee = await prisma.employee.update({
       where: { id: req.params.id },

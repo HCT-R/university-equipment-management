@@ -4,6 +4,8 @@ import path from 'path';
 import fs from 'fs';
 import { prisma } from '../index';
 import { authMiddleware } from '../middleware/auth.middleware';
+import { validateBody } from '../middleware/validate.middleware';
+import { createEquipmentSchema, updateEquipmentSchema, assignEquipmentSchema } from '../schemas/validation.schemas';
 import logger from '../utils/logger';
 import { PATHS, getEquipmentImagePath, ensureDirectoryExists } from '../utils/paths';
 
@@ -108,7 +110,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Создать оборудование
-router.post('/', async (req, res) => {
+router.post('/', validateBody(createEquipmentSchema), async (req, res) => {
   try {
     const equipment = await prisma.equipment.create({
       data: req.body,
@@ -131,7 +133,7 @@ router.post('/', async (req, res) => {
 });
 
 // Обновить оборудование
-router.put('/:id', async (req, res) => {
+router.put('/:id', validateBody(updateEquipmentSchema), async (req, res) => {
   try {
     const equipment = await prisma.equipment.update({
       where: { id: req.params.id },
@@ -155,7 +157,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // Назначить оборудование сотруднику
-router.post('/:id/assign', async (req, res) => {
+router.post('/:id/assign', validateBody(assignEquipmentSchema), async (req, res) => {
   try {
     const { employeeId } = req.body;
     
@@ -225,7 +227,18 @@ router.delete('/:id', async (req, res) => {
       }
     }
 
-    await prisma.equipment.delete({ where: { id: req.params.id } });
+    // Удаляем связанные записи в транзакции
+    await prisma.$transaction(async (tx) => {
+      // Удаляем связи с актами
+      await tx.actEquipment.deleteMany({ where: { equipmentId: req.params.id } });
+      
+      // История удаляется автоматически через onDelete: Cascade в схеме
+      // Изображения удаляются автоматически через onDelete: Cascade в схеме
+      
+      // Удаляем само оборудование
+      await tx.equipment.delete({ where: { id: req.params.id } });
+    });
+
     res.json({ message: 'Оборудование удалено' });
   } catch (error: any) {
     logger.error('Delete equipment error:', {
@@ -233,9 +246,6 @@ router.delete('/:id', async (req, res) => {
       error: error.message,
       code: error.code
     });
-    if (error.code === 'P2003') {
-      return res.status(400).json({ error: 'Невозможно удалить оборудование: есть связанные акты или история' });
-    }
     res.status(500).json({ error: 'Ошибка при удалении оборудования' });
   }
 });

@@ -4,26 +4,56 @@ import { useNavigate } from 'react-router-dom';
 import { employeeAPI, equipmentAPI } from '../api/api';
 import './History.css';
 
+interface Equipment {
+  id: string;
+  name: string;
+  inventoryNumber: string;
+  status: string;
+  assignedToId?: string;
+  assignedTo?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    department?: string;
+  };
+  model?: string;
+  type: string;
+}
+
+interface Employee {
+  id: string;
+  firstName: string;
+  lastName: string;
+  middleName?: string;
+  department: string;
+  position: string;
+  phone?: string;
+  iin?: string;
+  _count?: {
+    equipment?: number;
+  };
+}
+
 export default function History() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'equipment' | 'employees'>('equipment');
 
-  const { data: equipment } = useQuery({
+  const { data: equipment } = useQuery<Equipment[]>({
     queryKey: ['equipment'],
     queryFn: () => equipmentAPI.getAll().then((res) => res.data),
   });
 
-  const { data: employees } = useQuery({
+  const { data: employees } = useQuery<Employee[]>({
     queryKey: ['employees'],
     queryFn: () => employeeAPI.getAll().then((res) => res.data),
   });
 
-  const equipmentWithHistory = equipment?.filter(eq => 
+  const equipmentWithHistory = equipment?.filter((eq: Equipment) => 
     eq.assignedToId || eq.status !== 'AVAILABLE'
   ) || [];
 
-  const employeesWithEquipment = employees?.filter(emp => 
-    emp._count?.equipment > 0
+  const employeesWithEquipment = employees?.filter((emp: Employee) => 
+    emp._count?.equipment && emp._count.equipment > 0
   ) || [];
 
   return (
@@ -62,7 +92,7 @@ export default function History() {
               <div className="stat-card">
                 <div className="stat-info">
                   <div className="stat-value">
-                    {equipment?.filter(e => e.status === 'IN_USE').length || 0}
+                    {equipment?.filter((e: Equipment) => e.status === 'IN_USE').length || 0}
                   </div>
                   <div className="stat-label">В использовании</div>
                 </div>
@@ -70,7 +100,7 @@ export default function History() {
               <div className="stat-card">
                 <div className="stat-info">
                   <div className="stat-value">
-                    {equipment?.filter(e => e.status === 'IN_REPAIR').length || 0}
+                    {equipment?.filter((e: Equipment) => e.status === 'IN_REPAIR').length || 0}
                   </div>
                   <div className="stat-label">В ремонте</div>
                 </div>
@@ -78,7 +108,7 @@ export default function History() {
               <div className="stat-card">
                 <div className="stat-info">
                   <div className="stat-value">
-                    {equipment?.filter(e => e.status === 'RETIRED').length || 0}
+                    {equipment?.filter((e: Equipment) => e.status === 'RETIRED').length || 0}
                   </div>
                   <div className="stat-label">Списано</div>
                 </div>
@@ -86,7 +116,7 @@ export default function History() {
               <div className="stat-card">
                 <div className="stat-info">
                   <div className="stat-value">
-                    {equipment?.filter(e => e.status === 'AVAILABLE').length || 0}
+                    {equipment?.filter((e: Equipment) => e.status === 'AVAILABLE').length || 0}
                   </div>
                   <div className="stat-label">Доступно</div>
                 </div>
@@ -95,7 +125,7 @@ export default function History() {
 
             <div className="equipment-list">
               {equipmentWithHistory.length > 0 ? (
-                equipmentWithHistory.map((eq) => (
+                equipmentWithHistory.map((eq: Equipment) => (
                   <div
                     key={eq.id}
                     className="equipment-card"
@@ -163,7 +193,7 @@ export default function History() {
               <div className="stat-card">
                 <div className="stat-info">
                   <div className="stat-value">
-                    {employeesWithEquipment.reduce((sum, emp) => sum + (emp._count?.equipment || 0), 0)}
+                    {employeesWithEquipment.reduce((sum: number, emp: Employee) => sum + (emp._count?.equipment || 0), 0)}
                   </div>
                   <div className="stat-label">Единиц оборудования</div>
                 </div>
@@ -172,7 +202,7 @@ export default function History() {
 
             <div className="employees-list">
               {employees && employees.length > 0 ? (
-                employees.map((emp) => (
+                employees.map((emp: Employee) => (
                   <div
                     key={emp.id}
                     className="employee-card"
@@ -181,9 +211,9 @@ export default function History() {
                     <div className="employee-card-header">
                       <div className="employee-name">
                         <strong>{emp.lastName} {emp.firstName} {emp.middleName}</strong>
-                        {emp._count?.equipment > 0 && (
+                        {emp._count?.equipment && emp._count.equipment > 0 && (
                           <span className="equipment-count-badge">
-                            {emp._count.equipment} ед.
+                            {emp._count?.equipment} ед.
                           </span>
                         )}
                       </div>

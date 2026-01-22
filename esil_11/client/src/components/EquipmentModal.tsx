@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { api } from '../api/api';
+import { useState, useRef, useEffect } from 'react';
+import { api, equipmentAPI } from '../api/api';
 import './Modal.css';
 
 interface EquipmentModalProps {
@@ -11,19 +11,58 @@ interface EquipmentModalProps {
 
 export const EquipmentModal = ({ isOpen, onClose, onSuccess, equipment }: EquipmentModalProps) => {
   const [formData, setFormData] = useState({
-    inventoryNumber: equipment?.inventoryNumber || '',
-    name: equipment?.name || '',
-    category: equipment?.category || '',
-    type: equipment?.type || 'LAPTOP',
-    model: equipment?.model || '',
-    serialNumber: equipment?.serialNumber || '',
-    manufacturer: equipment?.manufacturer || '',
-    purchaseDate: equipment?.purchaseDate ? new Date(equipment.purchaseDate).toISOString().split('T')[0] : '',
-    price: equipment?.price || '',
-    status: equipment?.status || 'AVAILABLE',
-    description: equipment?.description || '',
+    inventoryNumber: '',
+    name: '',
+    category: '',
+    type: 'LAPTOP',
+    model: '',
+    serialNumber: '',
+    manufacturer: '',
+    purchaseDate: '',
+    price: '',
+    status: 'AVAILABLE',
+    description: '',
   });
   const [loading, setLoading] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Обновляем форму при изменении equipment
+  useEffect(() => {
+    if (equipment) {
+      setFormData({
+        inventoryNumber: equipment.inventoryNumber || '',
+        name: equipment.name || '',
+        category: equipment.category || '',
+        type: equipment.type || 'LAPTOP',
+        model: equipment.model || '',
+        serialNumber: equipment.serialNumber || '',
+        manufacturer: equipment.manufacturer || '',
+        purchaseDate: equipment.purchaseDate ? new Date(equipment.purchaseDate).toISOString().split('T')[0] : '',
+        price: equipment.price || '',
+        status: equipment.status || 'AVAILABLE',
+        description: equipment.description || '',
+      });
+      setImagePreview(equipment.imageUrl || null);
+    } else {
+      setFormData({
+        inventoryNumber: '',
+        name: '',
+        category: '',
+        type: 'LAPTOP',
+        model: '',
+        serialNumber: '',
+        manufacturer: '',
+        purchaseDate: '',
+        price: '',
+        status: 'AVAILABLE',
+        description: '',
+      });
+      setImagePreview(null);
+    }
+    setImageFile(null);
+  }, [equipment, isOpen]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const value = e.target.name === 'price' ? (e.target.value ? parseFloat(e.target.value) : '') : e.target.value;
@@ -31,6 +70,18 @@ export const EquipmentModal = ({ isOpen, onClose, onSuccess, equipment }: Equipm
       ...formData,
       [e.target.name]: value,
     });
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -44,10 +95,18 @@ export const EquipmentModal = ({ isOpen, onClose, onSuccess, equipment }: Equipm
         purchaseDate: formData.purchaseDate ? new Date(formData.purchaseDate).toISOString() : null,
       };
 
+      let savedEquipment;
       if (equipment) {
-        await api.put(`/equipment/${equipment.id}`, submitData);
+        const response = await api.put(`/equipment/${equipment.id}`, submitData);
+        savedEquipment = response.data;
       } else {
-        await api.post('/equipment', submitData);
+        const response = await api.post('/equipment', submitData);
+        savedEquipment = response.data;
+      }
+
+      // Загрузка фото если выбрано
+      if (imageFile && savedEquipment?.id) {
+        await equipmentAPI.uploadImage(savedEquipment.id, imageFile);
       }
 
       onSuccess();
@@ -64,6 +123,7 @@ export const EquipmentModal = ({ isOpen, onClose, onSuccess, equipment }: Equipm
     setFormData({
       inventoryNumber: '',
       name: '',
+      category: '',
       type: 'LAPTOP',
       model: '',
       serialNumber: '',
@@ -73,6 +133,8 @@ export const EquipmentModal = ({ isOpen, onClose, onSuccess, equipment }: Equipm
       status: 'AVAILABLE',
       description: '',
     });
+    setImageFile(null);
+    setImagePreview(null);
     onClose();
   };
 
@@ -238,6 +300,37 @@ export const EquipmentModal = ({ isOpen, onClose, onSuccess, equipment }: Equipm
               rows={3}
               placeholder="Дополнительная информация"
             />
+          </div>
+
+          <div className="form-group">
+            <label>Фото оборудования</label>
+            <input
+              type="file"
+              ref={fileInputRef}
+              accept="image/*"
+              onChange={handleImageChange}
+              className="file-input-hidden"
+              title="Выберите изображение оборудования"
+            />
+            <div className="file-upload-container">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="file-upload-button"
+              >
+                {imagePreview ? 'Изменить фото' : 'Выбрать фото'}
+              </button>
+              {imageFile && <span className="file-name-text">{imageFile.name}</span>}
+            </div>
+            {imagePreview && (
+              <div className="image-preview-container">
+                <img
+                  src={imagePreview.startsWith('data:') ? imagePreview : `http://localhost:5000${imagePreview}`}
+                  alt="Preview"
+                  className="image-preview"
+                />
+              </div>
+            )}
           </div>
 
           <div className="modal-actions">

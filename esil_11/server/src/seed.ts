@@ -9,7 +9,14 @@ const prisma = new PrismaClient();
 
 async function createTestUser() {
   try {
-    log.info('Создание тестового пользователя...');
+    // Очищаем старые данные
+    console.log('🗑️ Очистка базы данных...');
+    await prisma.equipmentHistory.deleteMany({});
+    await prisma.equipment.deleteMany({});
+    await prisma.employee.deleteMany({});
+    console.log('✅ База очищена');
+
+    log.info('Создание администратора...');
     
     const hashedPassword = await bcrypt.hash('admin123', 10);
     
@@ -27,51 +34,33 @@ async function createTestUser() {
           role: 'ADMIN',
         },
       });
-      log.info('✅ Пользователь успешно создан!');
+      log.info('✅ Администратор создан!');
     } else {
-      console.log('✅ Пользователь уже существует!');
+      console.log('✅ Администратор уже существует!');
     }
 
     log.info('\n📧 Email: admin@university.com');
     log.info('🔑 Пароль: admin123');
     
-    // Создаем несколько сотрудников
+    // Оригинальные сотрудники
     const employees = [
       {
-        firstName: 'Жангир',
-        lastName: 'Есенжолов',
-        middleName: 'Габитович',
+        firstName: 'Тамирис',
+        lastName: 'Мухаммедова',
+        middleName: '',
+        position: 'Преподаватель',
+        department: 'Кафедра ИВТ',
+        phone: '+7 (777) 111-2233',
+        iin: '950101401234',
+      },
+      {
+        firstName: 'Алия',
+        lastName: 'Садыкова', 
+        middleName: '',
         position: 'Старший преподаватель',
         department: 'Кафедра ИВТ',
-        phone: '+7 (777) 123-4567',
-        iin: '920815301234',
-      },
-      {
-        firstName: 'Айгерим',
-        lastName: 'Нурланова',
-        middleName: 'Серикқызы',
-        position: 'Доцент',
-        department: 'Кафедра СГД',
-        phone: '+7 (777) 234-5678',
-        iin: '850920401234',
-      },
-      {
-        firstName: 'Дархан',
-        lastName: 'Абдуллаев',
-        middleName: 'Маратович',
-        position: 'Системный администратор',
-        department: 'Отдел ЦИТ',
-        phone: '+7 (777) 345-6789',
-        iin: '900105501234',
-      },
-      {
-        firstName: 'Салтанат',
-        lastName: 'Кенжебекова',
-        middleName: 'Ерланқызы',
-        position: 'Профессор',
-        department: 'Кафедра ИВТ',
-        phone: '+7 (777) 456-7890',
-        iin: '750312601234',
+        phone: '+7 (777) 444-5566',
+        iin: '920305501234',
       },
     ];
 
@@ -92,144 +81,100 @@ async function createTestUser() {
       }
     }
 
-    // Создаем оборудование
+    // Оригинальное оборудование
     const equipment = [
       {
         inventoryNumber: 'LAP-001',
-        name: 'Dell Latitude 5420',
+        name: 'Lenovo Ideapad S 340',
         category: 'Ноутбуки',
         type: 'LAPTOP' as const,
-        model: 'Latitude 5420',
-        manufacturer: 'Dell',
-        serialNumber: 'DL5420-2023-001',
-        purchaseDate: new Date('2023-01-15'),
-        price: 450000,
-        status: 'AVAILABLE' as const,
-        description: 'Ноутбук для преподавателей',
-      },
-      {
-        inventoryNumber: 'LAP-002',
-        name: 'HP ProBook 450',
-        category: 'Ноутбуки',
-        type: 'LAPTOP' as const,
-        model: 'ProBook 450 G8',
-        manufacturer: 'HP',
-        serialNumber: 'HP450-2023-002',
-        purchaseDate: new Date('2023-02-20'),
-        price: 380000,
-        status: 'AVAILABLE' as const,
-        description: 'Ноутбук для административных работников',
-      },
-      {
-        inventoryNumber: 'LAP-003',
-        name: 'Lenovo ThinkPad E14',
-        category: 'Ноутбуки',
-        type: 'LAPTOP' as const,
-        model: 'ThinkPad E14 Gen 3',
+        model: 'Ideapad S 340',
         manufacturer: 'Lenovo',
-        serialNumber: 'TP14-2023-003',
-        purchaseDate: new Date('2023-03-10'),
-        price: 420000,
+        serialNumber: 'LNV-S340-2024',
+        purchaseDate: new Date('2024-01-15'),
+        price: 320000,
         status: 'IN_USE' as const,
-        description: 'Ноутбук для разработки',
+        description: 'Рабочий ноутбук для преподавателей',
       },
       {
-        inventoryNumber: 'PC-001',
-        name: 'Dell OptiPlex 7080',
-        category: 'Компьютеры',
-        type: 'DESKTOP' as const,
-        model: 'OptiPlex 7080',
-        manufacturer: 'Dell',
-        serialNumber: 'OP7080-2023-001',
-        purchaseDate: new Date('2023-01-25'),
-        price: 350000,
-        status: 'AVAILABLE' as const,
-        description: 'Настольный компьютер для офиса',
-      },
-      {
-        inventoryNumber: 'PC-002',
-        name: 'HP EliteDesk 800',
-        category: 'Компьютеры',
-        type: 'DESKTOP' as const,
-        model: 'EliteDesk 800 G6',
-        manufacturer: 'HP',
-        serialNumber: 'ED800-2023-002',
-        purchaseDate: new Date('2023-02-15'),
-        price: 400000,
-        status: 'AVAILABLE' as const,
-        description: 'Мощный настольный ПК',
-      },
-      {
-        inventoryNumber: 'PRN-001',
-        name: 'HP LaserJet Pro M404dn',
-        category: 'Оргтехника',
-        type: 'PRINTER' as const,
-        model: 'LaserJet Pro M404dn',
-        manufacturer: 'HP',
-        serialNumber: 'LJ404-2023-001',
-        purchaseDate: new Date('2023-01-10'),
-        price: 150000,
-        status: 'AVAILABLE' as const,
-        description: 'Лазерный принтер для документов',
-      },
-      {
-        inventoryNumber: 'PRN-002',
-        name: 'Canon PIXMA G3415',
-        category: 'Оргтехника',
-        type: 'PRINTER' as const,
-        model: 'PIXMA G3415',
-        manufacturer: 'Canon',
-        serialNumber: 'PX3415-2023-001',
-        purchaseDate: new Date('2023-02-05'),
-        price: 95000,
-        status: 'AVAILABLE' as const,
-        description: 'МФУ с СНПЧ',
-      },
-      {
-        inventoryNumber: 'MON-001',
-        name: 'Dell P2422H',
-        category: 'Мониторы',
-        type: 'MONITOR' as const,
-        model: 'P2422H',
-        manufacturer: 'Dell',
-        serialNumber: 'P2422-2023-001',
-        purchaseDate: new Date('2023-01-20'),
-        price: 85000,
-        status: 'AVAILABLE' as const,
-        description: 'Монитор 24" Full HD',
-      },
-      {
-        inventoryNumber: 'SD-001',
-        name: 'Steam Deck',
-        category: 'Портативные устройства',
+        inventoryNumber: 'AUD-001', 
+        name: 'Lenovo Наушники',
+        category: 'Аудиотехника',
         type: 'OTHER' as const,
-        model: 'Steam Deck 512GB',
-        manufacturer: 'Valve',
-        serialNumber: 'SD512-2023-001',
-        purchaseDate: new Date('2023-06-01'),
-        price: 250000,
-        status: 'AVAILABLE' as const,
-        description: 'Портативная игровая консоль для тестирования игр',
+        model: 'Lenovo Wireless Headphones',
+        manufacturer: 'Lenovo',
+        serialNumber: 'LNV-WH-2024',
+        purchaseDate: new Date('2024-01-20'),
+        price: 25000,
+        status: 'IN_USE' as const,
+        description: 'Беспроводные наушники для работы',
       },
     ];
 
     console.log('\nСоздание оборудования...');
+    const createdEquipment = [];
     for (const eqData of equipment) {
-      const existing = await prisma.equipment.findUnique({
-        where: { inventoryNumber: eqData.inventoryNumber },
-      });
-
-      if (!existing) {
-        await prisma.equipment.create({ data: eqData });
-        console.log(`✅ Создано: ${eqData.name} (${eqData.inventoryNumber})`);
-      } else {
-        console.log(`ℹ️  Уже существует: ${eqData.name} (${eqData.inventoryNumber})`);
-      }
+      const created = await prisma.equipment.create({ data: eqData });
+      createdEquipment.push(created);
+      console.log(`✅ Создано: ${eqData.name} (${eqData.inventoryNumber})`);
     }
 
-    console.log('\n✅ База данных успешно заполнена!');
-    console.log(`📊 Сотрудников: ${employees.length}`);
+    // Закрепляем оборудование за сотрудниками
+    console.log('\nЗакрепление оборудования...');
+    const createdEmployees = await prisma.employee.findMany();
+    
+    // Тамирис получает ноутбук S 340
+    const tamiris = createdEmployees.find(emp => emp.firstName === 'Тамирис');
+    const laptop = createdEquipment.find(eq => eq.inventoryNumber === 'LAP-001');
+    
+    if (tamiris && laptop) {
+      await prisma.equipment.update({
+        where: { id: laptop.id },
+        data: { 
+          assignedToId: tamiris.id,
+          status: 'IN_USE'
+        }
+      });
+      
+      await prisma.equipmentHistory.create({
+        data: {
+          equipmentId: laptop.id,
+          action: 'ASSIGNED',
+          employeeId: tamiris.id,
+          notes: 'Закреплен за сотрудником при инициализации системы'
+        }
+      });
+      console.log(`✅ Ноутбук S 340 закреплен за ${tamiris.firstName}`);
+    }
+
+    // Алия получает наушники
+    const aliya = createdEmployees.find(emp => emp.firstName === 'Алия');
+    const headphones = createdEquipment.find(eq => eq.inventoryNumber === 'AUD-001');
+    
+    if (aliya && headphones) {
+      await prisma.equipment.update({
+        where: { id: headphones.id },
+        data: { 
+          assignedToId: aliya.id,
+          status: 'IN_USE'
+        }
+      });
+      
+      await prisma.equipmentHistory.create({
+        data: {
+          equipmentId: headphones.id,
+          action: 'ASSIGNED',
+          employeeId: aliya.id,
+          notes: 'Закреплены за сотрудником при инициализации системы'
+        }
+      });
+      console.log(`✅ Наушники Lenovo закреплены за ${aliya.firstName}`);
+    }
+
+    console.log('\n✅ База данных восстановлена!');
+    console.log(`👥 Сотрудников: ${employees.length}`);
     console.log(`💻 Единиц оборудования: ${equipment.length}`);
+    console.log('📋 Оборудование закреплено за сотрудниками');
   } catch (error: any) {
     if (error.code === 'P2002') {
       console.log('✅ Пользователь уже существует!');

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { AIAssistant } from './AIAssistant';
@@ -10,6 +10,19 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const { user, logout } = useAuthStore();
+  const [showAdminMenu, setShowAdminMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setShowAdminMenu(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   return (
     <div className="layout">
@@ -25,13 +38,34 @@ export default function Layout({ children }: LayoutProps) {
             <Link to="/acts">Акты</Link>
             <Link to="/history">История</Link>
           </div>
-          <div className="nav-user">
-            <span>
-              {user?.firstName} {user?.lastName}
-            </span>
-            <button onClick={logout} className="btn btn-secondary">
-              Выход
-            </button>
+          <div className="nav-user" ref={menuRef}>
+            <div className="user-profile" onClick={() => setShowAdminMenu(!showAdminMenu)}>
+              <span className="user-name">
+                {user?.firstName} {user?.lastName}
+              </span>
+              {user?.role === 'ADMIN' && (
+                <span className="admin-badge">ADMIN</span>
+              )}
+              <span className="dropdown-arrow">{showAdminMenu ? '▲' : '▼'}</span>
+            </div>
+            
+            {showAdminMenu && user?.role === 'ADMIN' && (
+              <div className="admin-dropdown">
+                <Link to="/backup" className="dropdown-item" onClick={() => setShowAdminMenu(false)}>
+                  Система бэкапа
+                </Link>
+                <div className="dropdown-divider"></div>
+                <button onClick={logout} className="dropdown-item logout-item">
+                  Выход
+                </button>
+              </div>
+            )}
+            
+            {(!showAdminMenu || user?.role !== 'ADMIN') && (
+              <button onClick={logout} className="btn btn-secondary">
+                Выход
+              </button>
+            )}
           </div>
         </div>
       </nav>

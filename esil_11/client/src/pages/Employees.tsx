@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { employeeAPI, importExportAPI } from '../api/api';
@@ -9,10 +9,55 @@ export default function Employees() {
   const [editingEmployee, setEditingEmployee] = useState<any>(null);
   const navigate = useNavigate();
   
+  // Поиск и фильтрация
+  const [searchQuery, setSearchQuery] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('');
+  const [positionFilter, setPositionFilter] = useState('');
+  
   const { data: employees, isLoading, refetch } = useQuery({
     queryKey: ['employees'],
     queryFn: () => employeeAPI.getAll().then((res) => res.data),
   });
+
+  // Фильтрация данных на клиенте
+  const filteredEmployees = useMemo(() => {
+    if (!employees) return [];
+    
+    return employees.filter((emp: any) => {
+      const searchLower = searchQuery.toLowerCase();
+      const fullName = `${emp.lastName} ${emp.firstName} ${emp.middleName || ''}`.toLowerCase();
+      
+      const matchesSearch = !searchQuery || 
+        fullName.includes(searchLower) ||
+        emp.iin?.toLowerCase().includes(searchLower) ||
+        emp.email?.toLowerCase().includes(searchLower) ||
+        emp.phone?.toLowerCase().includes(searchLower);
+      
+      const matchesDepartment = !departmentFilter || emp.department === departmentFilter;
+      const matchesPosition = !positionFilter || emp.position === positionFilter;
+      
+      return matchesSearch && matchesDepartment && matchesPosition;
+    });
+  }, [employees, searchQuery, departmentFilter, positionFilter]);
+
+  // Получение уникальных подразделений и должностей
+  const { departments, positions } = useMemo(() => {
+    if (!employees) return { departments: [], positions: [] };
+    const deps = new Set(employees.map((emp: any) => emp.department).filter(Boolean));
+    const pos = new Set(employees.map((emp: any) => emp.position).filter(Boolean));
+    return {
+      departments: Array.from(deps).sort(),
+      positions: Array.from(pos).sort()
+    };
+  }, [employees]);
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setDepartmentFilter('');
+    setPositionFilter('');
+  };
+
+  const hasActiveFilters = searchQuery || departmentFilter || positionFilter;
 
   const handleExport = async () => {
     try {
@@ -56,6 +101,57 @@ export default function Employees() {
         </div>
       </div>
 
+      {/* Панель поиска и фильтрации */}
+      <div className="card filter-panel">
+        <div className="filter-row">
+          <div className="filter-group search-group">
+            <input
+              type="text"
+              placeholder="Поиск по ФИО, ИИН, email, телефону..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="form-control search-input"
+            />
+          </div>
+          {departments.length > 0 && (
+            <div className="filter-group">
+              <select
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+                className="form-control filter-select"
+              >
+                <option value="">Все подразделения</option>
+                {departments.map((dep: string) => (
+                  <option key={dep} value={dep}>{dep}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {positions.length > 0 && (
+            <div className="filter-group">
+              <select
+                value={positionFilter}
+                onChange={(e) => setPositionFilter(e.target.value)}
+                className="form-control filter-select"
+              >
+                <option value="">Все должности</option>
+                {positions.map((pos: string) => (
+                  <option key={pos} value={pos}>{pos}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {hasActiveFilters && (
+            <button className="btn btn-secondary btn-sm" onClick={clearFilters}>
+              Сбросить
+            </button>
+          )}
+        </div>
+        <div className="filter-results">
+          Найдено: <strong>{filteredEmployees.length}</strong> из {employees?.length || 0}
+        </div>
+      </div>
+
       <div className="card">
         <table className="table">
           <thead>
@@ -71,7 +167,14 @@ export default function Employees() {
             </tr>
           </thead>
           <tbody>
-            {employees?.map((emp: any) => (
+            {filteredEmployees.length === 0 ? (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: '2rem' }}>
+                  {hasActiveFilters ? 'Ничего не найдено по заданным фильтрам' : 'Нет сотрудников'}
+                </td>
+              </tr>
+            ) : (
+              filteredEmployees.map((emp: any) => (
               <tr key={emp.id}>
                 <td>
                   {emp.lastName} {emp.firstName} {emp.middleName}
@@ -111,7 +214,7 @@ export default function Employees() {
                   </div>
                 </td>
               </tr>
-            ))}
+            )))}
           </tbody>
         </table>
       </div>

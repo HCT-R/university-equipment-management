@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { equipmentAPI, importExportAPI } from '../api/api';
@@ -8,12 +8,60 @@ export default function Equipment() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEquipment, setEditingEquipment] = useState<any>(null);
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
+  
+  // Поиск и фильтрация
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [typeFilter, setTypeFilter] = useState<string>('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('');
+  
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { data: equipment, isLoading } = useQuery({
     queryKey: ['equipment', sort],
     queryFn: () => equipmentAPI.getAll({ sort }).then((res) => res.data),
   });
+
+  // Фильтрация данных на клиенте
+  const filteredEquipment = useMemo(() => {
+    if (!equipment) return [];
+    
+    return equipment.filter((item: any) => {
+      // Поиск по тексту
+      const searchLower = searchQuery.toLowerCase();
+      const matchesSearch = !searchQuery || 
+        item.name?.toLowerCase().includes(searchLower) ||
+        item.inventoryNumber?.toLowerCase().includes(searchLower) ||
+        item.serialNumber?.toLowerCase().includes(searchLower) ||
+        item.model?.toLowerCase().includes(searchLower) ||
+        item.manufacturer?.toLowerCase().includes(searchLower);
+      
+      // Фильтр по статусу
+      const matchesStatus = !statusFilter || item.status === statusFilter;
+      
+      // Фильтр по типу
+      const matchesType = !typeFilter || item.type === typeFilter;
+      
+      // Фильтр по категории
+      const matchesCategory = !categoryFilter || item.category === categoryFilter;
+      
+      return matchesSearch && matchesStatus && matchesType && matchesCategory;
+    });
+  }, [equipment, searchQuery, statusFilter, typeFilter, categoryFilter]);
+
+  // Получение уникальных категорий из данных
+  const uniqueCategories = useMemo(() => {
+    if (!equipment) return [];
+    const categories = new Set(equipment.map((item: any) => item.category).filter(Boolean));
+    return Array.from(categories).sort();
+  }, [equipment]);
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setStatusFilter('');
+    setTypeFilter('');
+    setCategoryFilter('');
+  };
 
   const handleExport = async () => {
     try {
@@ -81,6 +129,8 @@ export default function Equipment() {
 
   if (isLoading) return <div className="loading">Загрузка...</div>;
 
+  const hasActiveFilters = searchQuery || statusFilter || typeFilter || categoryFilter;
+
   return (
     <div>
       <div className="page-header">
@@ -103,6 +153,77 @@ export default function Equipment() {
         </div>
       </div>
 
+      {/* Панель поиска и фильтрации */}
+      <div className="card filter-panel">
+        <div className="filter-row">
+          <div className="filter-group search-group">
+            <input
+              type="text"
+              placeholder="Поиск по названию, инв. номеру, серийному номеру..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="form-control search-input"
+            />
+          </div>
+          <div className="filter-group">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="form-control filter-select"
+            >
+              <option value="">Все статусы</option>
+              <option value="AVAILABLE">Доступно</option>
+              <option value="IN_USE">В использовании</option>
+              <option value="IN_REPAIR">В ремонте</option>
+              <option value="RETIRED">Списано</option>
+              <option value="LOST">Утеряно</option>
+            </select>
+          </div>
+          <div className="filter-group">
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="form-control filter-select"
+            >
+              <option value="">Все типы</option>
+              <option value="LAPTOP">Ноутбук</option>
+              <option value="DESKTOP">Настольный ПК</option>
+              <option value="MONITOR">Монитор</option>
+              <option value="PRINTER">Принтер</option>
+              <option value="SCANNER">Сканер</option>
+              <option value="PROJECTOR">Проектор</option>
+              <option value="SERVER">Сервер</option>
+              <option value="ROUTER">Роутер</option>
+              <option value="SWITCH">Коммутатор</option>
+              <option value="UPS">ИБП</option>
+              <option value="OTHER">Другое</option>
+            </select>
+          </div>
+          {uniqueCategories.length > 0 && (
+            <div className="filter-group">
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="form-control filter-select"
+              >
+                <option value="">Все категории</option>
+                {uniqueCategories.map((cat: string) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {hasActiveFilters && (
+            <button className="btn btn-secondary btn-sm" onClick={clearFilters}>
+              Сбросить
+            </button>
+          )}
+        </div>
+        <div className="filter-results">
+          Найдено: <strong>{filteredEquipment.length}</strong> из {equipment?.length || 0}
+        </div>
+      </div>
+
       <div className="card">
         <table className="table">
           <thead>
@@ -118,7 +239,14 @@ export default function Equipment() {
             </tr>
           </thead>
           <tbody>
-            {equipment?.map((item: any) => (
+            {filteredEquipment.length === 0 ? (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: '2rem' }}>
+                  {hasActiveFilters ? 'Ничего не найдено по заданным фильтрам' : 'Нет оборудования'}
+                </td>
+              </tr>
+            ) : (
+              filteredEquipment.map((item: any) => (
               <tr key={item.id}>
                 <td>{item.inventoryNumber}</td>
                 <td>
@@ -171,7 +299,7 @@ export default function Equipment() {
                   </div>
                 </td>
               </tr>
-            ))}
+            )))}
           </tbody>
         </table>
       </div>

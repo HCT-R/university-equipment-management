@@ -6,8 +6,7 @@ npm-debug.log*
 dist/
 build/
 
-# Environment variables
-.env
+# Environment variables (локальные переопределения)
 .env.local
 .env.production
 .env.staging

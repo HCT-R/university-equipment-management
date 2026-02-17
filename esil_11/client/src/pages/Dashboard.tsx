@@ -8,16 +8,16 @@ export default function Dashboard() {
     queryFn: () => equipmentAPI.getAll().then((res) => res.data),
   });
 
-  const { data: employees } = useQuery({
-    queryKey: ['employees'],
-    queryFn: () => employeeAPI.getAll().then((res) => res.data),
+  const { data: employeesData } = useQuery({
+    queryKey: ['employees-dashboard'],
+    queryFn: () => employeeAPI.getAll({ limit: '1' }).then((res) => res.data),
   });
 
   const stats = {
     total: equipment?.length || 0,
     available: equipment?.filter((e: any) => e.status === 'AVAILABLE').length || 0,
     inUse: equipment?.filter((e: any) => e.status === 'IN_USE').length || 0,
-    employees: employees?.length || 0,
+    employees: employeesData?.stats?.active || employeesData?.stats?.total || 0,
   };
 
   return (

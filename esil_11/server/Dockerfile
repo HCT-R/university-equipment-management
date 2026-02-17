@@ -1,5 +1,5 @@
 # Backend Dockerfile (Production)
-FROM node:18-alpine AS builder
+FROM node:18.17-alpine3.18 AS builder
 
 # Устанавливаем зависимости для Puppeteer
 RUN apk add --no-cache \
@@ -33,7 +33,7 @@ RUN npx prisma generate
 RUN npm run build
 
 # Production stage
-FROM node:18-alpine
+FROM node:18.17-alpine3.18
 
 # Устанавливаем зависимости для Puppeteer
 RUN apk add --no-cache \
@@ -43,8 +43,7 @@ RUN apk add --no-cache \
     harfbuzz \
     ca-certificates \
     ttf-freefont \
-    dumb-init \
-    openssl
+    dumb-init
 
 # Указываем Puppeteer использовать установленный Chromium
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true

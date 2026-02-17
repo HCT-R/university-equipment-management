@@ -54,6 +54,13 @@ export const validateBody = (schema: ZodSchema) => {
           message: err.message,
         }));
 
+        logger.warn('Body validation error:', {
+          url: req.url,
+          method: req.method,
+          body: req.body,
+          errors,
+        });
+
         return res.status(400).json({
           error: 'Validation failed',
           code: 'VALIDATION_ERROR',

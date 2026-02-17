@@ -6,12 +6,11 @@ npm-debug.log*
 dist/
 build/
 
-# Environment variables (локальные переопределения)
-.env.local
-.env.production
-.env.staging
-server/.env.production
-server/.env.staging
+# Environment variables
+.env
+.env.*
+server/.env
+server/.env.*
 
 # Secrets and sensitive files
 secrets/

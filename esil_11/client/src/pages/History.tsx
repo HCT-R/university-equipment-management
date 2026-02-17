@@ -45,7 +45,7 @@ export default function History() {
 
   const { data: employees } = useQuery<Employee[]>({
     queryKey: ['employees'],
-    queryFn: () => employeeAPI.getAll().then((res) => res.data),
+    queryFn: () => employeeAPI.getAll({ limit: '1000' }).then((res) => res.data?.data || res.data),
   });
 
   const equipmentWithHistory = equipment?.filter((eq: Equipment) => 

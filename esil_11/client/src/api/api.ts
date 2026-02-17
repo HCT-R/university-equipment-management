@@ -13,6 +13,19 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Обработка ошибок авторизации
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      // При 401 очищаем токен и перезагружаем страницу
+      localStorage.removeItem('token');
+      window.location.href = '/';
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const authAPI = {
   login: (email: string, password: string) =>
     api.post('/auth/login', { email, password }),
@@ -38,11 +51,13 @@ export const equipmentAPI = {
 };
 
 export const employeeAPI = {
-  getAll: () => api.get('/employees'),
+  getAll: (params?: any) => api.get('/employees', { params }),
   getById: (id: string) => api.get(`/employees/${id}`),
   create: (data: any) => api.post('/employees', data),
   update: (id: string, data: any) => api.put(`/employees/${id}`, data),
   delete: (id: string) => api.delete(`/employees/${id}`),
+  dismiss: (id: string, reason?: string) => api.post(`/employees/${id}/dismiss`, { reason }),
+  restore: (id: string) => api.post(`/employees/${id}/restore`),
 };
 
 export const actAPI = {

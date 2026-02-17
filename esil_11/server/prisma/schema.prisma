@@ -22,20 +22,23 @@ model User {
 }
 
 model Employee {
-  id           String             @id @default(uuid())
-  firstName    String
-  lastName     String
-  middleName   String?
-  position     String
-  department   String
-  phone        String?
-  email        String?
-  iin          String?
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  equipment    Equipment[]
-  actsReceived Act[]              @relation("ActReceiver")
-  history      EquipmentHistory[]
+  id             String             @id @default(uuid())
+  firstName      String
+  lastName       String
+  middleName     String?
+  position       String
+  department     String
+  phone          String?
+  email          String?
+  iin            String?
+  status         EmployeeStatus     @default(ACTIVE)
+  dismissedAt    DateTime?
+  dismissReason  String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  equipment      Equipment[]
+  actsReceived   Act[]              @relation("ActReceiver")
+  history        EquipmentHistory[]
 
   @@map("employees")
 }
@@ -131,6 +134,11 @@ enum Role {
   USER
   ADMIN
   MANAGER
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  DISMISSED
 }
 
 enum EquipmentType {

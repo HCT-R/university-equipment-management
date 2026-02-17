@@ -46,23 +46,33 @@ app.use(helmet({
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 минут
-  max: 100, // максимум 100 запросов с одного IP за window
+  max: 1000, // максимум 1000 запросов с одного IP за window (увеличено для dev)
   message: {
     error: 'Too many requests from this IP, please try again later.',
     code: 'RATE_LIMIT_EXCEEDED'
   },
   standardHeaders: true, // Возвращать rate limit info в `RateLimit-*` headers
   legacyHeaders: false, // Отключить `X-RateLimit-*` headers
+  skip: (req) => {
+    // Пропускаем rate limiting для localhost в development
+    const isLocalhost = req.ip === '127.0.0.1' || req.ip === '::1' || (req.ip?.includes('::ffff:127.0.0.1') || false);
+    return (process.env.NODE_ENV !== 'production' && isLocalhost) || false;
+  }
 });
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 минут
-  max: 5, // максимум 5 попыток входа с одного IP за window
+  max: 50, // максимум 50 попыток входа с одного IP за window (увеличено для dev)
   message: {
     error: 'Too many login attempts, please try again later.',
     code: 'AUTH_RATE_LIMIT_EXCEEDED'
   },
   skipSuccessfulRequests: true,
+  skip: (req) => {
+    // Пропускаем rate limiting для localhost в development
+    const isLocalhost = req.ip === '127.0.0.1' || req.ip === '::1' || (req.ip?.includes('::ffff:127.0.0.1') || false);
+    return (process.env.NODE_ENV !== 'production' && isLocalhost) || false;
+  }
 });
 
 // Применяем rate limiting
@@ -111,6 +121,9 @@ app.use('/api/acts', actRoutes);
 app.use('/api/import-export', importExportRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/backup', backupRoutes);
+
+// Backwards compatibility routes (direct /login, /register)
+app.use('/', authRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

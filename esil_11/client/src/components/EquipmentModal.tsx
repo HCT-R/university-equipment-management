@@ -5,7 +5,7 @@ import './Modal.css';
 interface EquipmentModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (equipmentId?: string) => void;
   equipment?: any;
 }
 
@@ -109,7 +109,7 @@ export const EquipmentModal = ({ isOpen, onClose, onSuccess, equipment }: Equipm
         await equipmentAPI.uploadImage(savedEquipment.id, imageFile);
       }
 
-      onSuccess();
+      onSuccess(savedEquipment?.id);
       handleClose();
     } catch (error: any) {
       console.error('Failed to save equipment:', error);

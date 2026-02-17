@@ -1,14 +1,15 @@
 # Development Dockerfile
 FROM node:18-alpine
 
-# Устанавливаем зависимости для Puppeteer
+# Устанавливаем зависимости для Puppeteer и OpenSSL 1.1
 RUN apk add --no-cache \
     chromium \
     nss \
     freetype \
     harfbuzz \
     ca-certificates \
-    ttf-freefont
+    ttf-freefont && \
+    apk add --no-cache --repository=http://dl-cdn.alpinelinux.org/alpine/edge/main openssl1.1-compat
 
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser

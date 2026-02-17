@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { employeeAPI, equipmentAPI, actAPI } from '../api/api';
 import { EmployeeModal } from './EmployeeModal';
+import { EquipmentModal } from './EquipmentModal';
 import './Modal.css';
 
 interface Employee {
@@ -39,6 +40,7 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [loading, setLoading] = useState(false);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
+  const [showEquipmentModal, setShowEquipmentModal] = useState(false);
   const [equipmentSearch, setEquipmentSearch] = useState('');
   const [showTransferByDropdown, setShowTransferByDropdown] = useState(false);
 
@@ -59,10 +61,11 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
   const loadData = async () => {
     try {
       const [employeesRes, equipmentRes] = await Promise.all([
-        employeeAPI.getAll(),
+        employeeAPI.getAll({ status: 'active', limit: '1000' }),
         equipmentAPI.getAll(),
       ]);
-      setEmployees(employeesRes.data);
+      const empData = employeesRes.data?.data || employeesRes.data;
+      setEmployees(empData);
       setEquipment(equipmentRes.data);
     } catch (error) {
       console.error('Failed to load data:', error);
@@ -249,14 +252,24 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
 
           <div className="form-group">
             <label>Оборудование * (выберите одно или несколько)</label>
-            <input
-              type="text"
-              placeholder="Поиск по названию, инв. номеру или модели..."
-              value={equipmentSearch}
-              onChange={e => setEquipmentSearch(e.target.value)}
-              className="search-input"
-              title="Введите текст для поиска"
-            />
+            <div className="form-group-row">
+              <input
+                type="text"
+                placeholder="Поиск по названию, инв. номеру или модели..."
+                value={equipmentSearch}
+                onChange={e => setEquipmentSearch(e.target.value)}
+                className="search-input"
+                style={{ flex: 1 }}
+                title="Введите текст для поиска"
+              />
+              <button
+                type="button"
+                className="btn btn-secondary btn-nowrap"
+                onClick={() => setShowEquipmentModal(true)}
+              >
+                Добавить
+              </button>
+            </div>
             <div className="equipment-list">
               {filteredEquipment.length > 0 ? (
                 filteredEquipment.map(eq => (
@@ -303,8 +316,37 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
           isOpen={showEmployeeModal}
           onClose={() => setShowEmployeeModal(false)}
           onSuccess={async () => {
-            await loadData();
+            // Закрываем модальное окно
             setShowEmployeeModal(false);
+            
+            // Загружаем свежие данные
+            await loadData();
+          }}
+        />
+
+        <EquipmentModal
+          isOpen={showEquipmentModal}
+          onClose={() => setShowEquipmentModal(false)}
+          onSuccess={async (newEquipmentId) => {
+            // Сначала закрываем модальное окно
+            setShowEquipmentModal(false);
+            
+            // Загружаем свежие данные
+            await loadData();
+            
+            // Автоматически выбираем только что созданное оборудование
+            if (newEquipmentId) {
+              setSelectedEquipment(prev => {
+                // Проверяем, что оборудование еще не выбрано
+                if (!prev.includes(newEquipmentId)) {
+                  return [...prev, newEquipmentId];
+                }
+                return prev;
+              });
+              
+              // Очищаем поиск, чтобы показать новое оборудование
+              setEquipmentSearch('');
+            }
           }}
         />
       </div>

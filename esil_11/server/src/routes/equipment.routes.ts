@@ -112,6 +112,8 @@ router.get('/:id', async (req, res) => {
 // Создать оборудование
 router.post('/', validateBody(createEquipmentSchema), async (req, res) => {
   try {
+    console.log('📝 Creating equipment:', req.body);
+    
     const equipment = await prisma.equipment.create({
       data: req.body,
     });
@@ -126,9 +128,16 @@ router.post('/', validateBody(createEquipmentSchema), async (req, res) => {
       },
     });
     
+    console.log('✅ Equipment created:', equipment.id);
     res.status(201).json(equipment);
-  } catch (error) {
-    res.status(500).json({ error: 'Ошибка при создании оборудования' });
+  } catch (error: any) {
+    console.error('❌ Error creating equipment:', error);
+    logger.error('Equipment creation error:', {
+      error: error.message,
+      stack: error.stack,
+      body: req.body,
+    });
+    res.status(500).json({ error: 'Ошибка при создании оборудования', details: error.message });
   }
 });
 

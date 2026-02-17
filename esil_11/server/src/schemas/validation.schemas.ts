@@ -38,7 +38,10 @@ export const createEmployeeSchema = z.object({
   department: z.string()
     .min(1, 'Подразделение обязательно')
     .max(200, 'Название подразделения слишком длинное'),
-  email: z.string().email('Некорректный email').optional().nullable(),
+  email: z.preprocess(
+    (val) => val === '' || val === null || val === undefined ? undefined : val,
+    z.string().email('Некорректный email').optional()
+  ),
   phone: z.string()
     .max(20, 'Номер телефона слишком длинный')
     .regex(/^[\d+\-() ]*$/, 'Некорректный формат телефона')

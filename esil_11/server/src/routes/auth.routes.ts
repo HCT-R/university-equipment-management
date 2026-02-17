@@ -60,7 +60,10 @@ router.post('/register', validateBody(authRegisterSchema), async (req, res) => {
 });
 
 // Вход
-router.post('/login', validateBody(authLoginSchema), async (req, res) => {
+router.post('/login', (req, res, next) => {
+  console.log('📥 Login attempt:', { body: req.body, headers: req.headers['content-type'] });
+  next();
+}, validateBody(authLoginSchema), async (req, res) => {
   try {
     const { email, password } = req.body;
 

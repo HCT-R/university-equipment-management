@@ -1,0 +1,53 @@
+# =============================================================================
+# docker-compose.ssl.yml — SSL overlay (use with base docker-compose.yml)
+# Usage: docker compose -f docker-compose.yml -f docker-compose.ssl.yml up -d
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # Override web to mount SSL config and open port 443
+  web:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+    volumes:
+      # Use the production SSL nginx config instead of the default one
+      - ./nginx/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      # Let's Encrypt certificates
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    # Reload nginx every 6 h to pick up renewed certificates
+    command: >
+      /bin/sh -c '
+        while :; do
+          nginx -g "daemon off;" &
+          sleep 6h;
+          nginx -s reload;
+        done
+      '
+
+  # Certbot sidecar — renews certificates automatically
+  certbot:
+    image: certbot/certbot:latest
+    container_name: equipment-certbot
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    entrypoint: >
+      /bin/sh -c '
+        trap exit TERM;
+        while :; do
+          certbot renew --quiet;
+          sleep 12h & wait $${!};
+        done
+      '
+    networks:
+      - equipment-network

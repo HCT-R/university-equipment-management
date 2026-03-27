@@ -317,3 +317,72 @@
   text-align: center;
   padding: 2rem;
 }
+
+/* ================================================================
+   MODAL — MOBILE BOTTOM SHEET
+   ================================================================ */
+@media (max-width: 640px) {
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-content {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 20px 20px 0 0;
+    max-height: 92dvh;
+    animation: modalSlideUp .3s ease;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  @keyframes modalSlideUp {
+    from { transform: translateY(100%); opacity: 0.5; }
+    to   { transform: translateY(0);    opacity: 1;   }
+  }
+
+  .modal-header {
+    border-radius: 20px 20px 0 0;
+    padding: 16px 20px 14px;
+  }
+
+  .modal-header h2 {
+    font-size: 20px;
+  }
+
+  .modal-content form {
+    padding: 16px 20px;
+  }
+
+  .modal-actions {
+    flex-wrap: wrap;
+  }
+
+  .modal-actions button {
+    flex: 1;
+    min-width: 120px;
+  }
+
+  /* Pull indicator at top of bottom sheet */
+  .modal-content::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 2px;
+    margin: 8px auto -4px;
+  }
+
+  /* Transfer modal also bottom sheet */
+  .transfer-modal {
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .transfer-modal-overlay {
+    align-items: flex-end;
+  }
+}

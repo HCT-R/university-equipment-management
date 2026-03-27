@@ -1,0 +1,12 @@
+{
+  "name": "Учёт оборудования",
+  "short_name": "Equipment",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "description": "Система учёта оборудования университета",
+  "icons": [
+    { "src": "/vite.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

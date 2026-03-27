@@ -591,4 +591,17 @@
   .header-actions { flex-direction: column; align-items: stretch; }
   .header-primary-group { align-items: stretch; }
   .btn-lg { width: 100%; }
+  .section { padding: 16px; }
+  .btn {
+    white-space: normal;
+    line-height: 1.3;
+  }
+  .card-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .kpi-card {
+    padding: 14px;
+    gap: 10px;
+  }
 }

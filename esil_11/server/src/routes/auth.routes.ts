@@ -77,6 +77,15 @@ router.post('/login', (req, res, next) => {
       return res.status(400).json({ error: 'Неверные учетные данные' });
     }
 
+    // --- 2FA check ---
+    if (user.twoFactorEnabled) {
+      // Don't issue JWT yet — client must call /api/2fa/validate
+      return res.json({
+        requiresTwoFactor: true,
+        userId: user.id,
+      });
+    }
+
     const token = jwt.sign(
       { userId: user.id, role: user.role },
       process.env.JWT_SECRET!,

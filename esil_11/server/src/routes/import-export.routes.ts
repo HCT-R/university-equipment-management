@@ -1,6 +1,5 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
-import * as XLSX from 'xlsx';
 import ExcelJS from 'exceljs';
 import Docxtemplater from 'docxtemplater';
 import PizZip from 'pizzip';
@@ -23,10 +22,20 @@ router.post('/equipment/import', upload.single('file'), async (req: Request, res
       return res.status(400).json({ error: 'Файл не предоставлен' });
     }
 
-    const workbook = XLSX.readFile(req.file.path);
-    const sheetName = workbook.SheetNames[0];
-    const worksheet = workbook.Sheets[sheetName];
-    const data: any[] = XLSX.utils.sheet_to_json(worksheet);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.readFile(req.file.path);
+    const ws = wb.worksheets[0];
+    const hdrs: string[] = [];
+    const data: any[] = [];
+    ws.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) {
+        row.eachCell((cell, colNumber) => { hdrs[colNumber] = String(cell.value ?? ''); });
+      } else {
+        const rowData: any = {};
+        row.eachCell((cell, colNumber) => { rowData[hdrs[colNumber]] = cell.value; });
+        data.push(rowData);
+      }
+    });
 
     const imported = [];
     
@@ -239,10 +248,20 @@ router.post('/employees/import', upload.single('file'), async (req: Request, res
       return res.status(400).json({ error: 'Файл не предоставлен' });
     }
 
-    const workbook = XLSX.readFile(req.file.path);
-    const sheetName = workbook.SheetNames[0];
-    const worksheet = workbook.Sheets[sheetName];
-    const data: any[] = XLSX.utils.sheet_to_json(worksheet);
+    const wb2 = new ExcelJS.Workbook();
+    await wb2.xlsx.readFile(req.file.path);
+    const ws2 = wb2.worksheets[0];
+    const hdrs2: string[] = [];
+    const data: any[] = [];
+    ws2.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) {
+        row.eachCell((cell, colNumber) => { hdrs2[colNumber] = String(cell.value ?? ''); });
+      } else {
+        const rowData: any = {};
+        row.eachCell((cell, colNumber) => { rowData[hdrs2[colNumber]] = cell.value; });
+        data.push(rowData);
+      }
+    });
 
     const imported = [];
     

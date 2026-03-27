@@ -31,6 +31,7 @@ export default function Employees() {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchInput, setSearchInput] = useState(''); // Локальное состояние для input
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [positionFilter, setPositionFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active');
@@ -87,6 +88,15 @@ export default function Employees() {
   // Reset page on filter change
   useEffect(() => { setPage(1); }, [searchQuery, departmentFilter, positionFilter, statusFilter, recentFilter]);
 
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchQuery(searchInput);
+    }, 300); // Задержка 300ms
+
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
   // Close menu on outside click or scroll
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -108,9 +118,11 @@ export default function Employees() {
     const rect = btn.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUp = spaceBelow < 180;
+    const desiredLeft = rect.right - 180;
+    const left = Math.max(8, Math.min(desiredLeft, window.innerWidth - 188));
     setMenuPos({
       top: openUp ? rect.top : rect.bottom + 4,
-      left: rect.right - 180,
+      left,
       openUp,
     });
     setOpenMenuId(empId);
@@ -118,12 +130,13 @@ export default function Employees() {
 
   const clearFilters = () => {
     setSearchQuery('');
+    setSearchInput(''); // Также сбрасываем локальный input
     setDepartmentFilter('');
     setPositionFilter('');
     setRecentFilter('');
   };
 
-  const hasActiveFilters = searchQuery || departmentFilter || positionFilter || recentFilter;
+  const hasActiveFilters = searchInput || departmentFilter || positionFilter || recentFilter;
 
   const handleExport = async () => {
     try {
@@ -218,17 +231,17 @@ export default function Employees() {
       <div className="emp-page-header">
         <h1>Сотрудники</h1>
         <div className="emp-header-actions">
-          <button className="emp-btn-export" onClick={handleExport}>📊 Экспорт</button>
+          <button className="emp-btn-export" onClick={handleExport}>↓ Экспорт</button>
           <button className="emp-btn-add" onClick={() => setIsModalOpen(true)}>+ Добавить</button>
         </div>
       </div>
 
       {/* KPI Cards */}
       <div className="emp-kpi-grid">
-        <div className="emp-kpi-card"><div className="emp-kpi-icon">👥</div><div><div className="emp-kpi-number">{stats.total}</div><div className="emp-kpi-label">Всего</div></div></div>
-        <div className="emp-kpi-card"><div className="emp-kpi-icon">🟢</div><div><div className="emp-kpi-number">{stats.active}</div><div className="emp-kpi-label">Активных</div></div></div>
-        <div className="emp-kpi-card"><div className="emp-kpi-icon">🔴</div><div><div className="emp-kpi-number">{stats.dismissed}</div><div className="emp-kpi-label">Уволенных</div></div></div>
-        <div className="emp-kpi-card"><div className="emp-kpi-icon">🆕</div><div><div className="emp-kpi-number">+{stats.recentlyAdded}</div><div className="emp-kpi-label">За 7 дней</div></div></div>
+        <div className="emp-kpi-card"><div className="emp-kpi-icon">#</div><div><div className="emp-kpi-number">{stats.total}</div><div className="emp-kpi-label">Всего</div></div></div>
+        <div className="emp-kpi-card"><div className="emp-kpi-icon">●</div><div><div className="emp-kpi-number">{stats.active}</div><div className="emp-kpi-label">Активных</div></div></div>
+        <div className="emp-kpi-card"><div className="emp-kpi-icon">●</div><div><div className="emp-kpi-number">{stats.dismissed}</div><div className="emp-kpi-label">Уволенных</div></div></div>
+        <div className="emp-kpi-card"><div className="emp-kpi-icon">+</div><div><div className="emp-kpi-number">+{stats.recentlyAdded}</div><div className="emp-kpi-label">За 7 дней</div></div></div>
       </div>
 
       {/* Status Tabs */}
@@ -249,8 +262,8 @@ export default function Employees() {
         <input
           type="text"
           placeholder="Поиск по ФИО, ИИН, email, телефону..."
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
+          value={searchInput}
+          onChange={e => setSearchInput(e.target.value)}
           className="emp-search-input"
         />
         {departments.length > 0 && (
@@ -269,7 +282,7 @@ export default function Employees() {
         {/* Recent dropdown */}
         <div className="emp-relative" id="recent-dropdown">
           <button className={`emp-recent-btn ${recentFilter ? 'active' : ''}`} onClick={() => setRecentOpen(!recentOpen)}>
-            🆕 {getRecentLabel(recentFilter)} ▾
+            {getRecentLabel(recentFilter)} ▾
           </button>
           {recentOpen && (
             <div className="emp-recent-dropdown">
@@ -292,7 +305,7 @@ export default function Employees() {
       </div>
 
       {/* Table */}
-      <div className="emp-table-wrap">
+      <div className="emp-table-wrap desktop-only">
         <table className="emp-table">
           <thead>
             <tr>
@@ -312,7 +325,7 @@ export default function Employees() {
               <tr>
                 <td colSpan={9}>
                   <div className="emp-empty">
-                    <div className="emp-empty-icon">{hasActiveFilters ? '🔍' : '👥'}</div>
+                    <div className="emp-empty-icon">{hasActiveFilters ? '—' : '—'}</div>
                     <div className="emp-empty-title">{hasActiveFilters ? 'Ничего не найдено' : 'Нет сотрудников'}</div>
                     <div className="emp-empty-text">{hasActiveFilters ? 'Попробуйте изменить фильтры' : 'Добавьте первого сотрудника'}</div>
                   </div>
@@ -342,7 +355,7 @@ export default function Employees() {
                     </td>
                     <td>
                       <span className={`emp-status-badge ${isDismissed ? 'emp-status-dismissed' : 'emp-status-active'}`}>
-                        {isDismissed ? '🔴 Уволен' : '🟢 Работает'}
+                        {isDismissed ? '● Уволен' : '● Работает'}
                       </span>
                     </td>
                     <td>{emp.position}</td>
@@ -371,36 +384,107 @@ export default function Employees() {
         {renderPagination()}
       </div>
 
+      <div className="emp-mobile-list mobile-only">
+        {employees.length === 0 ? (
+          <div className="emp-empty emp-mobile-empty">
+            <div className="emp-empty-icon">—</div>
+            <div className="emp-empty-title">{hasActiveFilters ? 'Ничего не найдено' : 'Нет сотрудников'}</div>
+            <div className="emp-empty-text">{hasActiveFilters ? 'Попробуйте изменить фильтры' : 'Добавьте первого сотрудника'}</div>
+          </div>
+        ) : (
+          employees.map((emp: any) => {
+            const initials = `${emp.firstName?.[0] || ''}${emp.lastName?.[0] || ''}`.toUpperCase();
+            const isDismissed = emp.status === 'DISMISSED';
+            const equipCount = emp.equipment?.length || 0;
+            return (
+              <article key={emp.id} className={`emp-mobile-card ${isDismissed ? 'emp-mobile-card-dismissed' : ''}`}>
+                <div className="emp-mobile-head">
+                  <div className="emp-name-cell">
+                    <div className="emp-avatar" style={{ backgroundColor: getAvatarColor(emp.lastName + emp.firstName) }}>
+                      {initials}
+                    </div>
+                    <div className="emp-name-text">
+                      <div className="emp-fullname">{emp.lastName} {emp.firstName} {emp.middleName || ''}</div>
+                      <div className="emp-mobile-sub">{emp.position || '—'} · {emp.department || '—'}</div>
+                    </div>
+                  </div>
+                  <span className={`emp-status-badge ${isDismissed ? 'emp-status-dismissed' : 'emp-status-active'}`}>
+                    {isDismissed ? '● Уволен' : '● Работает'}
+                  </span>
+                </div>
+
+                <div className="emp-mobile-meta">
+                  <div><strong>Телефон:</strong> {formatPhone(emp.phone) || '—'}</div>
+                  <div><strong>Email:</strong> {emp.email || '—'}</div>
+                  <div><strong>ИИН:</strong> {emp.iin || '—'}</div>
+                  <div>
+                    <strong>Техника:</strong>{' '}
+                    {equipCount > 0 ? (
+                      <span className="emp-equip-link" onClick={() => navigate(`/employees/${emp.id}/history`)}>
+                        {equipCount} устр.
+                      </span>
+                    ) : (
+                      <span className="emp-equip-zero">0</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="emp-mobile-actions">
+                  <button className="emp-btn-export" onClick={() => navigate(`/employees/${emp.id}/history`)}>История</button>
+                  {!isDismissed && (
+                    <button
+                      className="emp-btn-add"
+                      onClick={() => { setEditingEmployee(emp); setIsModalOpen(true); }}
+                    >
+                      Редактировать
+                    </button>
+                  )}
+                  {isDismissed ? (
+                    <button className="emp-btn-export" onClick={() => handleRestore(emp)}>Восстановить</button>
+                  ) : (
+                    <button className="emp-clear-btn" onClick={() => setDismissTarget(emp)}>Уволить</button>
+                  )}
+                </div>
+              </article>
+            );
+          })
+        )}
+        {renderPagination()}
+      </div>
+
       {/* Fixed dropdown portal */}
       {openMenuId && (() => {
         const emp = employees.find((e: any) => e.id === openMenuId);
         if (!emp) return null;
         const isDismissed = emp.status === 'DISMISSED';
         return (
+          <>
+          <div className="emp-menu-backdrop" onClick={() => setOpenMenuId(null)} />
           <div ref={menuRef} className="emp-dropdown-fixed" style={{
             top: menuPos.openUp ? 'auto' : menuPos.top,
             bottom: menuPos.openUp ? (window.innerHeight - menuPos.top + 4) : 'auto',
             left: menuPos.left,
           }}>
             <button className="emp-dropdown-item" onClick={() => { navigate(`/employees/${emp.id}/history`); setOpenMenuId(null); }}>
-              📋 История
+              → История
             </button>
             {!isDismissed && (
               <button className="emp-dropdown-item" onClick={() => { setEditingEmployee(emp); setIsModalOpen(true); setOpenMenuId(null); }}>
-                ✏️ Редактировать
+                ✎ Редактировать
               </button>
             )}
             <div className="emp-dropdown-divider" />
             {isDismissed ? (
               <button className="emp-dropdown-item success" onClick={() => { handleRestore(emp); setOpenMenuId(null); }}>
-                ↩️ Восстановить
+                ↩ Восстановить
               </button>
             ) : (
               <button className="emp-dropdown-item danger" onClick={() => { setDismissTarget(emp); setOpenMenuId(null); }}>
-                🚫 Уволить
+                Уволить
               </button>
             )}
           </div>
+          </>
         );
       })()}
 
@@ -419,7 +503,7 @@ export default function Employees() {
             <div className="emp-dismiss-actions">
               <button className="emp-btn emp-btn-cancel" onClick={() => { setDismissTarget(null); setDismissReason(''); }}>Отмена</button>
               <button className="emp-btn emp-btn-dismiss" onClick={handleDismiss} disabled={dismissLoading}>
-                {dismissLoading ? 'Увольнение...' : '🚫 Уволить'}
+                {dismissLoading ? 'Увольнение...' : 'Уволить'}
               </button>
             </div>
           </div>

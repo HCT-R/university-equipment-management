@@ -63,6 +63,13 @@
   background: #f0f0f0;
 }
 
+.history-item-detailed {
+  padding: 1.5rem;
+  border-radius: 8px;
+  border-left-width: 4px;
+  border-left-style: solid;
+}
+
 .history-header {
   display: flex;
   justify-content: space-between;
@@ -138,6 +145,8 @@
   background: #e9ecef;
   border-radius: 4px;
   font-size: 0.875rem;
+  max-width: 100%;
+  word-break: break-word;
 }
 
 .history-notes {
@@ -164,4 +173,59 @@
   font-weight: 500;
   font-size: 1.1rem;
   margin-bottom: 0.5rem;
+  word-break: break-word;
+}
+
+@media (max-width: 768px) {
+  .employee-history-container {
+    padding: 1rem;
+  }
+
+  .employee-info-card,
+  .history-section {
+    padding: 1rem;
+  }
+
+  .employee-details-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .history-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .location-info {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .employee-title,
+  .history-title {
+    font-size: 1.1rem;
+  }
+
+  .back-button {
+    width: 100%;
+  }
+
+  .history-item-detailed {
+    padding: 1rem;
+  }
+
+  .action-badge {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.55rem;
+  }
+
+  .history-date,
+  .performed-by,
+  .history-details,
+  .history-notes,
+  .location-badge {
+    font-size: 0.8rem;
+  }
 }

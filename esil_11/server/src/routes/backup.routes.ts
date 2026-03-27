@@ -1,6 +1,6 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { authMiddleware } from '../middleware/auth.middleware';
 import { log } from '../utils/logger';
 
@@ -318,7 +318,7 @@ router.get('/export/excel', authMiddleware, adminOnly, async (req, res) => {
     });
 
     // Создаем Excel файл
-    const workbook = XLSX.utils.book_new();
+    const workbook = new ExcelJS.Workbook();
 
     // Лист "Сотрудники"
     const employeesData = employees.map(emp => ({
@@ -336,8 +336,11 @@ router.get('/export/excel', authMiddleware, adminOnly, async (req, res) => {
       'Дата обновления': emp.updatedAt.toLocaleDateString('ru-RU')
     }));
     
-    const employeesSheet = XLSX.utils.json_to_sheet(employeesData);
-    XLSX.utils.book_append_sheet(workbook, employeesSheet, 'Сотрудники');
+    const employeesSheet = workbook.addWorksheet('Сотрудники');
+    if (employeesData.length > 0) {
+      employeesSheet.columns = Object.keys(employeesData[0]).map(key => ({ header: key, key, width: 22 }));
+      employeesSheet.addRows(employeesData);
+    }
 
     // Лист "Оборудование"
     const equipmentData = equipment.map(eq => ({
@@ -359,8 +362,11 @@ router.get('/export/excel', authMiddleware, adminOnly, async (req, res) => {
       'Дата обновления': eq.updatedAt.toLocaleDateString('ru-RU')
     }));
     
-    const equipmentSheet = XLSX.utils.json_to_sheet(equipmentData);
-    XLSX.utils.book_append_sheet(workbook, equipmentSheet, 'Оборудование');
+    const equipmentSheet = workbook.addWorksheet('Оборудование');
+    if (equipmentData.length > 0) {
+      equipmentSheet.columns = Object.keys(equipmentData[0]).map(key => ({ header: key, key, width: 22 }));
+      equipmentSheet.addRows(equipmentData);
+    }
 
     // Лист "Акты"
     const actsData = acts.map(act => ({
@@ -377,8 +383,11 @@ router.get('/export/excel', authMiddleware, adminOnly, async (req, res) => {
       'Дата создания': act.createdAt.toLocaleDateString('ru-RU')
     }));
     
-    const actsSheet = XLSX.utils.json_to_sheet(actsData);
-    XLSX.utils.book_append_sheet(workbook, actsSheet, 'Акты');
+    const actsSheet = workbook.addWorksheet('Акты');
+    if (actsData.length > 0) {
+      actsSheet.columns = Object.keys(actsData[0]).map(key => ({ header: key, key, width: 22 }));
+      actsSheet.addRows(actsData);
+    }
 
     // Сводка
     const summaryData = [
@@ -392,12 +401,13 @@ router.get('/export/excel', authMiddleware, adminOnly, async (req, res) => {
       { 'Показатель': 'Дата экспорта', 'Значение': new Date().toLocaleDateString('ru-RU') }
     ];
     
-    const summarySheet = XLSX.utils.json_to_sheet(summaryData);
-    XLSX.utils.book_append_sheet(workbook, summarySheet, 'Сводка');
+    const summarySheet = workbook.addWorksheet('Сводка');
+    summarySheet.columns = [{ header: 'Показатель', key: 'Показатель', width: 40 }, { header: 'Значение', key: 'Значение', width: 20 }];
+    summarySheet.addRows(summaryData);
 
     // Генерируем файл
     const fileName = `backup_${new Date().toISOString().split('T')[0]}.xlsx`;
-    const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+    const buffer = await workbook.xlsx.writeBuffer();
 
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);

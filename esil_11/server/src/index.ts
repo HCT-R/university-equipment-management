@@ -12,10 +12,16 @@ import actRoutes from './routes/act.routes';
 import importExportRoutes from './routes/import-export.routes';
 import aiRoutes from './routes/ai.routes';
 import backupRoutes from './routes/backup.routes';
+import twofaRoutes from './routes/twofa.routes'; // Включено обратно с заглушками
 import logger, { httpLoggingMiddleware } from './utils/logger';
 import { PATHS, validatePaths } from './utils/paths';
+import { initSentry, setupSentryErrorHandler } from './utils/sentry';
+import { metricsMiddleware, metricsHandler } from './utils/metrics';
 
 dotenv.config();
+
+// Initialize Sentry BEFORE creating Express app (captures startup errors)
+initSentry();
 
 const app = express();
 const prisma = new PrismaClient();
@@ -46,7 +52,7 @@ app.use(helmet({
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 минут
-  max: 1000, // максимум 1000 запросов с одного IP за window (увеличено для dev)
+  max: 5000, // максимум 5000 запросов с одного IP за window
   message: {
     error: 'Too many requests from this IP, please try again later.',
     code: 'RATE_LIMIT_EXCEEDED'
@@ -55,23 +61,26 @@ const limiter = rateLimit({
   legacyHeaders: false, // Отключить `X-RateLimit-*` headers
   skip: (req) => {
     // Пропускаем rate limiting для localhost в development
-    const isLocalhost = req.ip === '127.0.0.1' || req.ip === '::1' || (req.ip?.includes('::ffff:127.0.0.1') || false);
-    return (process.env.NODE_ENV !== 'production' && isLocalhost) || false;
+    if (process.env.NODE_ENV !== 'production') {
+      return true;
+    }
+    return false;
   }
 });
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 минут
-  max: 50, // максимум 50 попыток входа с одного IP за window (увеличено для dev)
+  max: 50, // максимум 50 попыток входа с одного IP за window
   message: {
     error: 'Too many login attempts, please try again later.',
     code: 'AUTH_RATE_LIMIT_EXCEEDED'
   },
   skipSuccessfulRequests: true,
   skip: (req) => {
-    // Пропускаем rate limiting для localhost в development
-    const isLocalhost = req.ip === '127.0.0.1' || req.ip === '::1' || (req.ip?.includes('::ffff:127.0.0.1') || false);
-    return (process.env.NODE_ENV !== 'production' && isLocalhost) || false;
+    if (process.env.NODE_ENV !== 'production') {
+      return true;
+    }
+    return false;
   }
 });
 
@@ -110,6 +119,9 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // HTTP logging
 app.use(httpLoggingMiddleware);
 
+// Prometheus metrics middleware (before routes)
+app.use(metricsMiddleware);
+
 // Статическая раздача загруженных файлов
 app.use('/uploads', express.static(PATHS.uploads));
 
@@ -121,14 +133,44 @@ app.use('/api/acts', actRoutes);
 app.use('/api/import-export', importExportRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/backup', backupRoutes);
+app.use('/api/2fa', twofaRoutes); // Включено обратно с заглушками
 
 // Backwards compatibility routes (direct /login, /register)
 app.use('/', authRoutes);
 
-// Health check
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Server is running' });
+// Health check — lightweight liveness probe
+app.get('/api/health', (_req, res) => {
+  if (isShuttingDown) {
+    return res.status(503).json({ status: 'shutting_down' });
+  }
+  res.json({ status: 'ok', uptime: process.uptime() });
 });
+
+// Readiness check — verifies DB connectivity
+app.get('/api/health/ready', async (_req, res) => {
+  if (isShuttingDown) {
+    return res.status(503).json({ status: 'shutting_down' });
+  }
+  const timeout = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error('DB health check timeout (3 s)')), 3000)
+  );
+  try {
+    await Promise.race([
+      prisma.$queryRaw`SELECT 1`,
+      timeout,
+    ]);
+    res.json({ status: 'ok', db: 'connected', uptime: process.uptime() });
+  } catch (err: any) {
+    logger.error('Readiness check failed', { error: err.message });
+    res.status(503).json({ status: 'unavailable', db: 'disconnected', error: err.message });
+  }
+});
+
+// Prometheus metrics endpoint (should not be exposed publicly — keep behind firewall)
+app.get('/metrics', metricsHandler);
+
+// Sentry error handler (must be BEFORE custom error handler)
+setupSentryErrorHandler(app);
 
 // Error handling middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -151,42 +193,95 @@ if (!pathValidation.valid) {
   console.log('✅ Path validation passed');
 }
 
-// Start server
-app.listen(PORT, () => {
-  logger.info(`🚀 Server is running on http://localhost:${PORT}`, {
-    port: PORT,
-    env: process.env.NODE_ENV || 'development',
-    pid: process.pid,
-    paths: {
-      uploads: PATHS.uploads,
-      logs: PATHS.logs,
-      templates: PATHS.templates
-    }
-  });
-});
+// ---------------------------------------------------------------------------
+// Graceful Shutdown
+// ---------------------------------------------------------------------------
+const SHUTDOWN_TIMEOUT_MS = parseInt(process.env.SHUTDOWN_TIMEOUT_MS || '15000', 10);
+let isShuttingDown = false;
 
-// Graceful shutdown
-process.on('SIGINT', async () => {
-  logger.info('🛑 Shutting down server gracefully...');
-  await prisma.$disconnect();
-  logger.info('✅ Database connections closed');
+async function gracefulShutdown(signal: string) {
+  if (isShuttingDown) {
+    logger.warn(`Duplicate ${signal} received — shutdown already in progress`);
+    return;
+  }
+  isShuttingDown = true;
+
+  logger.info(`🛑 ${signal} received — starting graceful shutdown`, { signal, pid: process.pid });
+
+  // 1. Stop accepting new connections
+  if (server) {
+    server.close((err) => {
+      if (err) {
+        logger.error('Error closing HTTP server:', { error: err.message });
+      } else {
+        logger.info('✅ HTTP server closed — no new connections accepted');
+      }
+    });
+  }
+
+  // 2. Disconnect Prisma (drain pool)
+  try {
+    await prisma.$disconnect();
+    logger.info('✅ Database connections closed');
+  } catch (err: any) {
+    logger.error('Error disconnecting Prisma:', { error: err.message });
+  }
+
+  logger.info('✅ Graceful shutdown complete');
   process.exit(0);
-});
+}
 
-// Unhandled promise rejections
+// Force-kill if graceful shutdown takes too long
+function forceShutdown(signal: string) {
+  setTimeout(() => {
+    logger.error(`⚠️ Forced shutdown after ${SHUTDOWN_TIMEOUT_MS}ms timeout (${signal})`);
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS).unref(); // .unref() so timer doesn't keep event loop alive
+}
+
+// Register both SIGTERM (Docker stop) and SIGINT (Ctrl-C)
+for (const sig of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(sig, () => {
+    forceShutdown(sig);
+    gracefulShutdown(sig);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Unhandled errors
+// ---------------------------------------------------------------------------
 process.on('unhandledRejection', (reason: any) => {
-  logger.error('Unhandled Promise Rejection:', { reason });
+  logger.error('Unhandled Promise Rejection:', { reason: String(reason) });
 });
 
-// Uncaught exceptions
 process.on('uncaughtException', (error: Error) => {
-  console.error('❌ UNCAUGHT EXCEPTION:', error);
-  console.error('Stack:', error.stack);
   logger.error('Uncaught Exception:', {
     error: error.message,
     stack: error.stack
   });
-  process.exit(1);
+  // Give Winston time to flush, then exit
+  setTimeout(() => process.exit(1), 1000).unref();
 });
 
-export { prisma };
+// ---------------------------------------------------------------------------
+// Start server (skip when imported for testing)
+// ---------------------------------------------------------------------------
+let server: ReturnType<typeof app.listen> | undefined;
+
+if (process.env.NODE_ENV !== 'test') {
+  server = app.listen(PORT, () => {
+    logger.info(`🚀 Server is running on http://localhost:${PORT}`, {
+      port: PORT,
+      env: process.env.NODE_ENV || 'development',
+      pid: process.pid,
+      paths: {
+        uploads: PATHS.uploads,
+        logs: PATHS.logs,
+        templates: PATHS.templates
+      }
+    });
+  });
+}
+
+// Expose for external use (health checks, tests)
+export { prisma, app, server };

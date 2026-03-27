@@ -180,7 +180,7 @@ const BackupPanel: React.FC = () => {
               onClick={() => handleExport('/backup/export/json', `full_backup_${dateNow}.json`, 'fullBackup', 'Полный бэкап')}
               disabled={loading.fullBackup === 'loading'}>
               {loading.fullBackup === 'loading' && <span className="spinner"></span>}
-              {loading.fullBackup === 'success' ? '✓ Бэкап создан' : '📦 Сделать полный бэкап'}
+              {loading.fullBackup === 'success' ? '✓ Бэкап создан' : 'Сделать полный бэкап'}
             </button>
             <div className="last-backup-hint">
               <span className="pulse-dot"></span>
@@ -197,10 +197,10 @@ const BackupPanel: React.FC = () => {
       {stats && (
         <div className="kpi-section">
           <div className="kpi-grid">
-            <div className="kpi-card"><div className="kpi-icon">👥</div><div className="kpi-content"><div className="kpi-number">{stats.employees}</div><div className="kpi-label">сотрудников <span className="kpi-hint">в системе</span></div></div></div>
-            <div className="kpi-card"><div className="kpi-icon">💻</div><div className="kpi-content"><div className="kpi-number">{stats.equipment}</div><div className="kpi-label">оборудования <span className="kpi-hint">ед.</span></div></div></div>
-            <div className="kpi-card"><div className="kpi-icon">📄</div><div className="kpi-content"><div className="kpi-number">{stats.acts}</div><div className="kpi-label">актов <span className="kpi-hint">док.</span></div></div></div>
-            <div className="kpi-card"><div className="kpi-icon">💰</div><div className="kpi-content"><div className="kpi-number">{formatMoney(stats.totalValue)} <span className="kpi-currency">₸</span></div><div className="kpi-label">стоимость <span className="kpi-hint">тенге</span></div></div></div>
+            <div className="kpi-card"><div className="kpi-icon">#</div><div className="kpi-content"><div className="kpi-number">{stats.employees}</div><div className="kpi-label">сотрудников <span className="kpi-hint">в системе</span></div></div></div>
+            <div className="kpi-card"><div className="kpi-icon">#</div><div className="kpi-content"><div className="kpi-number">{stats.equipment}</div><div className="kpi-label">оборудования <span className="kpi-hint">ед.</span></div></div></div>
+            <div className="kpi-card"><div className="kpi-icon">#</div><div className="kpi-content"><div className="kpi-number">{stats.acts}</div><div className="kpi-label">актов <span className="kpi-hint">док.</span></div></div></div>
+            <div className="kpi-card"><div className="kpi-icon">₸</div><div className="kpi-content"><div className="kpi-number">{formatMoney(stats.totalValue)} <span className="kpi-currency">₸</span></div><div className="kpi-label">стоимость <span className="kpi-hint">тенге</span></div></div></div>
           </div>
         </div>
       )}
@@ -300,7 +300,7 @@ const BackupPanel: React.FC = () => {
       {/* ===== IMPORT ===== */}
       <section className="section section-danger">
         <div className="section-header">
-          <h2 className="section-title">⚠️ Импорт данных</h2>
+          <h2 className="section-title">! Импорт данных</h2>
           <p className="section-subtitle danger-text">Импорт изменяет данные в базе. Создайте бэкап перед импортом.</p>
         </div>
 
@@ -311,7 +311,7 @@ const BackupPanel: React.FC = () => {
             <input type="file" id="import-emp" accept=".json" onChange={(e) => handleImport(e, '/backup/import/employees', 'importEmp', 'employees')} disabled={loading.importEmp === 'loading'} className="hidden-input" />
             <label htmlFor="import-emp" className={`btn btn-import btn-block ${loading.importEmp === 'loading' ? 'loading' : ''}`}>
               {loading.importEmp === 'loading' && <span className="spinner-small spinner-blue"></span>}
-              {loading.importEmp === 'success' ? '✓ Импортировано' : '📂 Выбрать JSON файл'}
+              {loading.importEmp === 'success' ? '✓ Импортировано' : 'Выбрать JSON файл'}
             </label>
           </div>
           <div className="import-card">
@@ -320,7 +320,7 @@ const BackupPanel: React.FC = () => {
             <input type="file" id="import-equip" accept=".json" onChange={(e) => handleImport(e, '/backup/import/equipment', 'importEquip', 'equipment')} disabled={loading.importEquip === 'loading'} className="hidden-input" />
             <label htmlFor="import-equip" className={`btn btn-import btn-block ${loading.importEquip === 'loading' ? 'loading' : ''}`}>
               {loading.importEquip === 'loading' && <span className="spinner-small spinner-blue"></span>}
-              {loading.importEquip === 'success' ? '✓ Импортировано' : '📂 Выбрать JSON файл'}
+              {loading.importEquip === 'success' ? '✓ Импортировано' : 'Выбрать JSON файл'}
             </label>
           </div>
           <div className="import-card import-card-full">
@@ -332,7 +332,7 @@ const BackupPanel: React.FC = () => {
             <input type="file" id="import-full" accept=".json" onChange={(e) => handleImport(e, '/backup/import/json', 'importFull', 'full')} disabled={!importConfirm || loading.importFull === 'loading'} className="hidden-input" />
             <label htmlFor="import-full" className={`btn btn-danger btn-block ${!importConfirm || loading.importFull === 'loading' ? 'disabled' : ''}`}>
               {loading.importFull === 'loading' && <span className="spinner-small"></span>}
-              {loading.importFull === 'success' ? '✓ Импортировано' : '📂 Выбрать JSON файл'}
+              {loading.importFull === 'success' ? '✓ Импортировано' : 'Выбрать JSON файл'}
             </label>
           </div>
         </div>

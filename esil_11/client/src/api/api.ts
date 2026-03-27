@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { useAuthStore } from '../store/authStore';
 
 const api = axios.create({
   baseURL: '/api',
@@ -18,9 +19,8 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // При 401 очищаем токен и перезагружаем страницу
-      localStorage.removeItem('token');
-      window.location.href = '/';
+      // При 401 вызываем logout из стора — React сам покажет логин
+      useAuthStore.getState().logout();
     }
     return Promise.reject(error);
   }
@@ -30,6 +30,15 @@ export const authAPI = {
   login: (email: string, password: string) =>
     api.post('/auth/login', { email, password }),
   register: (data: any) => api.post('/auth/register', data),
+};
+
+export const twofaAPI = {
+  getStatus: () => api.get('/2fa/status'),
+  setup: () => api.post('/2fa/setup'),
+  verify: (token: string) => api.post('/2fa/verify', { token }),
+  validate: (userId: string, token: string) =>
+    api.post('/2fa/validate', { userId, token }),
+  disable: (token: string) => api.post('/2fa/disable', { token }),
 };
 
 export const equipmentAPI = {

@@ -38,3 +38,39 @@
   padding: 12px;
   font-size: 16px;
 }
+
+.login-back-btn {
+  margin-top: 0.5rem;
+  background: transparent;
+  color: #666;
+}
+
+.login-back-btn:hover {
+  background: #f8fafc;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .login-card {
+    padding: 28px 20px;
+    border-radius: 16px;
+    margin: 0 12px;
+  }
+
+  .login-container {
+    padding: 20px 0;
+    align-items: flex-start;
+    padding-top: 60px;
+  }
+
+  .login-card h1 {
+    font-size: 24px;
+    padding-bottom: 0;
+  }
+
+  .login-card h1::after { display: none; }
+
+  .login-back-btn {
+    min-height: 44px;
+  }
+}

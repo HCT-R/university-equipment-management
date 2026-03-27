@@ -1,0 +1,336 @@
+/* ============================================
+   EquipmentModal v2 — полный редизайн
+   ============================================ */
+
+/* --- Sections --- */
+.eqm-section {
+  margin-bottom: 22px;
+}
+.eqm-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1b503c;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid rgba(27,80,60,.1);
+}
+.eqm-section-icon { font-size: 18px; }
+
+/* --- Grid layouts --- */
+.eqm-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.eqm-row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+/* --- Inventory number --- */
+.eqm-inv-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.eqm-inv-row .form-group { flex: 1; }
+.eqm-inv-hint {
+  font-size: 11px;
+  color: #999;
+  margin-top: 3px;
+}
+
+/* --- Category dropdown --- */
+.eqm-category-wrap { position: relative; }
+.eqm-category-input {
+  cursor: pointer;
+}
+.eqm-category-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 200px;
+  overflow-y: auto;
+  background: #fff;
+  border: 2px solid rgba(27,80,60,.2);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  z-index: 20;
+  box-shadow: 0 8px 20px rgba(0,0,0,.12);
+}
+.eqm-category-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background .12s;
+}
+.eqm-category-item:hover { background: rgba(27,80,60,.06); }
+.eqm-category-item.active { background: rgba(27,80,60,.1); font-weight: 600; color: #1b503c; }
+.eqm-category-add {
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #1b503c;
+  font-weight: 600;
+  border-top: 1px solid #eee;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.eqm-category-add:hover { background: rgba(27,80,60,.06); }
+
+/* --- Type grid --- */
+.eqm-type-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.eqm-type-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border: 2px solid rgba(27,80,60,.1);
+  border-radius: 10px;
+  background: #fafafa;
+  cursor: pointer;
+  transition: all .15s;
+  font-size: 12px;
+  color: #555;
+}
+.eqm-type-btn:hover { border-color: rgba(27,80,60,.3); background: #f0f7f4; }
+.eqm-type-btn.active {
+  border-color: rgb(27,80,60);
+  background: rgba(27,80,60,.08);
+  color: #1b503c;
+  font-weight: 600;
+}
+.eqm-type-icon { font-size: 22px; }
+.eqm-type-label { font-size: 11px; text-align: center; line-height: 1.2; }
+
+/* --- Dynamic specs --- */
+.eqm-specs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.eqm-specs-grid .form-group { margin-bottom: 0; }
+.eqm-specs-grid label { font-size: 12px !important; }
+.eqm-specs-grid input { padding: 8px 12px !important; font-size: 13px !important; }
+
+/* --- Serial number validation --- */
+.eqm-sn-status {
+  font-size: 12px;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.eqm-sn-ok { color: #4caf50; }
+.eqm-sn-warn { color: #f57c00; }
+.eqm-sn-checking { color: #999; }
+
+/* --- Price formatting --- */
+.eqm-price-wrap { position: relative; }
+.eqm-price-display {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: #1b503c;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* --- Date quick buttons --- */
+.eqm-date-row { display: flex; gap: 8px; align-items: flex-end; }
+.eqm-date-row .form-group { flex: 1; margin-bottom: 0; }
+.eqm-date-btns { display: flex; gap: 4px; padding-bottom: 2px; }
+.eqm-date-btn {
+  padding: 8px 10px;
+  border: 1.5px solid rgba(27,80,60,.15);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 12px;
+  color: #555;
+  white-space: nowrap;
+  transition: all .15s;
+}
+.eqm-date-btn:hover { border-color: #1b503c; color: #1b503c; }
+
+/* --- Photo preview area --- */
+.eqm-photo-area {
+  border: 2px dashed rgba(27,80,60,.15);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.eqm-photo-area:hover { border-color: #1b503c; background: rgba(27,80,60,.02); }
+.eqm-photo-area.has-image { border-style: solid; }
+.eqm-photo-icon { font-size: 36px; opacity: .5; }
+.eqm-photo-text { font-size: 13px; color: #999; }
+.eqm-photo-preview {
+  max-width: 100%;
+  max-height: 180px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+.eqm-photo-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(211,47,47,.9);
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .15s;
+}
+.eqm-photo-remove:hover { transform: scale(1.1); }
+
+/* --- Location --- */
+.eqm-location-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* --- Employee assign --- */
+.eqm-assign-wrap { position: relative; }
+.eqm-assign-search {
+  margin-bottom: 6px;
+}
+.eqm-assign-info {
+  font-size: 12px;
+  color: #999;
+  margin-top: 4px;
+}
+.eqm-assign-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(27,80,60,.08);
+  border-radius: 8px;
+  font-size: 13px;
+  color: #1b503c;
+  font-weight: 500;
+  margin-top: 6px;
+}
+.eqm-assign-badge button {
+  background: none;
+  border: none;
+  color: #d32f2f;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0 2px;
+}
+
+/* --- Auto status indicator --- */
+.eqm-auto-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #f0f7f4;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #1b503c;
+  border: 1px solid rgba(27,80,60,.1);
+}
+.eqm-auto-status .status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.eqm-auto-status .dot-available { background: #4caf50; }
+.eqm-auto-status .dot-in-use { background: #2196f3; }
+
+/* --- Action buttons --- */
+.eqm-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding-top: 16px;
+  border-top: 2px solid rgba(27,80,60,.1);
+  margin-top: 8px;
+}
+.eqm-actions .btn { min-width: 120px; justify-content: center; display: flex; align-items: center; gap: 6px; }
+.eqm-spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: eqmSpin .6s linear infinite;
+}
+@keyframes eqmSpin { to { transform: rotate(360deg); } }
+
+/* --- Success screen --- */
+.eqm-success {
+  text-align: center;
+  padding: 30px 20px;
+}
+.eqm-success-icon { font-size: 56px; margin-bottom: 12px; }
+.eqm-success-title { font-size: 18px; font-weight: 700; color: #1b503c; margin-bottom: 6px; }
+.eqm-success-sub { font-size: 14px; color: #777; margin-bottom: 24px; }
+.eqm-success-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 280px;
+  margin: 0 auto;
+}
+.eqm-success-btns .btn { width: 100%; justify-content: center; display: flex; align-items: center; gap: 6px; }
+
+/* --- Form padding --- */
+.eqm-form { padding: 20px 24px; }
+
+/* --- Category custom input --- */
+.eqm-category-custom-wrap { padding: 6px 14px; }
+.eqm-category-custom-input {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+/* --- Auto status hint --- */
+.eqm-auto-hint { color: #999; font-size: 12px; margin-left: 4px; }
+
+/* --- Modal wider --- */
+.eqm-modal .modal-content {
+  max-width: 720px;
+}
+
+/* --- Responsive --- */
+@media (max-width: 600px) {
+  .eqm-row-2, .eqm-row-3, .eqm-type-grid, .eqm-specs-grid, .eqm-location-row {
+    grid-template-columns: 1fr;
+  }
+  .eqm-type-grid { grid-template-columns: repeat(3, 1fr); }
+}

@@ -310,15 +310,42 @@
 }
 
 @media (max-width: 768px) {
-  .ai-chat-window {
-    right: 1rem;
-    left: 1rem;
-    width: auto;
-    bottom: 5rem;
+  .ai-fab {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 12px);
+    right: 12px;
+    width: 52px;
+    height: 52px;
+    font-size: 1.6rem;
   }
 
-  .ai-fab {
-    bottom: 1rem;
-    right: 1rem;
+  .ai-chat-window {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    z-index: 2100;
+    animation: aiFadeIn .2s ease;
+  }
+
+  @keyframes aiFadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .ai-chat-input {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ai-chat-input input {
+    font-size: 16px;
+  }
+
+  .ai-chat-input button {
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
   }
 }

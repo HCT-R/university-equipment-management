@@ -5,8 +5,6 @@ import { equipmentAPI } from '../api/api';
 import axios from 'axios';
 import './EquipmentDetail.css';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-
 interface EquipmentImage {
   id: string;
   imageUrl: string;
@@ -179,7 +177,7 @@ export default function EquipmentDetail() {
               <>
                 <div className="equipment-image-container">
                   <img
-                    src={`${API_URL}${currentImage.imageUrl}`}
+                    src={currentImage.imageUrl}
                     alt={equipment.name}
                     className="equipment-image"
                   />
@@ -212,7 +210,7 @@ export default function EquipmentDetail() {
                         className={`thumbnail ${index === selectedImageIndex ? 'active' : ''} ${img.isPrimary ? 'primary' : ''}`}
                         onClick={() => setSelectedImageIndex(index)}
                       >
-                        <img src={`${API_URL}${img.imageUrl}`} alt={`${equipment.name} ${index + 1}`} />
+                        <img src={img.imageUrl} alt={`${equipment.name} ${index + 1}`} />
                         {img.isPrimary && <span className="thumbnail-star">★</span>}
                       </div>
                     ))}
@@ -222,7 +220,7 @@ export default function EquipmentDetail() {
             ) : hasLegacyImage ? (
               <div className="equipment-image-container">
                 <img
-                  src={`${API_URL}${equipment.imageUrl}`}
+                  src={equipment.imageUrl}
                   alt={equipment.name}
                   className="equipment-image"
                 />
@@ -241,16 +239,18 @@ export default function EquipmentDetail() {
               className="file-input-hidden"
               aria-label="Загрузить изображения оборудования"
             />
-            <button
-              className="btn-upload"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-            >
-              {uploading ? 'Загрузка...' : images.length > 0 ? 'Добавить фото' : 'Загрузить фото'}
-            </button>
-            {images.length > 0 && (
-              <span className="image-count">{images.length} фото</span>
-            )}
+            <div className="image-upload-controls">
+              <button
+                className="btn-upload"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+              >
+                {uploading ? 'Загрузка...' : images.length > 0 ? 'Добавить фото' : 'Загрузить фото'}
+              </button>
+              {images.length > 0 && (
+                <span className="image-count">{images.length} фото</span>
+              )}
+            </div>
           </div>
 
           <div className="info-section">

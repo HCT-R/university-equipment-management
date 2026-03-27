@@ -389,6 +389,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .location-from {
@@ -436,10 +437,40 @@
   }
 
   .detail-sidebar {
-    order: -1;
+    order: 2;
   }
 
   .info-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .equipment-detail { padding: 1rem; }
+  .detail-header {
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .detail-header h1 { font-size: 18px; }
+  .detail-main { padding: 1rem; }
+  .history-section { padding: 1rem; }
+  .btn-back {
+    width: 100%;
+    text-align: center;
+  }
+  .btn-upload {
+    width: 100%;
+    padding: 0.75rem 1rem;
+  }
+  .image-upload-controls {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .history-item,
+  .assignee-info,
+  .info-item span,
+  .description-section p {
+    word-break: break-word;
   }
 }

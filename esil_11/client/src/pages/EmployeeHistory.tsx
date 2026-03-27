@@ -132,12 +132,8 @@ export default function EmployeeHistory() {
             {history.map((item) => (
               <div
                 key={item.id}
-                style={{
-                  padding: '1.5rem',
-                  background: '#f8f9fa',
-                  borderRadius: '8px',
-                  borderLeft: `4px solid ${getActionColor(item.action)}`,
-                }}
+                className="history-item history-item-detailed"
+                style={{ borderLeftColor: getActionColor(item.action) }}
               >
                 <div className="history-header">
                   <div>
@@ -173,13 +169,13 @@ export default function EmployeeHistory() {
                 {(item.fromLocation || item.toLocation) && (
                   <div className="location-info">
                     {item.fromLocation && (
-                      <span style={{ padding: '0.25rem 0.75rem', background: '#e9ecef', borderRadius: '4px', fontSize: '0.875rem' }}>
+                      <span className="location-badge">
                         {item.fromLocation}
                       </span>
                     )}
                     {item.fromLocation && item.toLocation && <span>→</span>}
                     {item.toLocation && (
-                      <span style={{ padding: '0.25rem 0.75rem', background: '#e9ecef', borderRadius: '4px', fontSize: '0.875rem' }}>
+                      <span className="location-badge">
                         {item.toLocation}
                       </span>
                     )}

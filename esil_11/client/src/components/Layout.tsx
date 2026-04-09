@@ -52,11 +52,19 @@ export default function Layout({ children }: LayoutProps) {
             <div className="user-profile" onClick={() => setShowAdminMenu(!showAdminMenu)}>
               <span className="user-name">{user?.firstName} {user?.lastName}</span>
               {user?.role === 'ADMIN' && <span className="admin-badge">ADMIN</span>}
+              {user?.role === 'MANAGER' && (
+                <span className="admin-badge" style={{ background: '#dbeafe', color: '#1e40af' }}>
+                  {user.position || 'ЦИТ'}
+                </span>
+              )}
               <span className="dropdown-arrow">{showAdminMenu ? '▲' : '▼'}</span>
             </div>
 
             {showAdminMenu && user?.role === 'ADMIN' && (
               <div className="admin-dropdown">
+                <Link to="/users" className="dropdown-item" onClick={() => setShowAdminMenu(false)}>
+                  Учетные записи
+                </Link>
                 <Link to="/backup" className="dropdown-item" onClick={() => setShowAdminMenu(false)}>
                   Система бэкапа
                 </Link>
@@ -65,7 +73,13 @@ export default function Layout({ children }: LayoutProps) {
               </div>
             )}
 
-            {(!showAdminMenu || user?.role !== 'ADMIN') && (
+            {showAdminMenu && user?.role === 'MANAGER' && (
+              <div className="admin-dropdown">
+                <button onClick={logout} className="dropdown-item logout-item">Выход</button>
+              </div>
+            )}
+
+            {!showAdminMenu && (
               <button onClick={logout} className="btn btn-secondary nav-logout-btn">Выход</button>
             )}
           </div>
@@ -89,12 +103,20 @@ export default function Layout({ children }: LayoutProps) {
               <div className="mobile-nav-user">
                 <span className="mobile-nav-username">{user?.firstName} {user?.lastName}</span>
                 {user?.role === 'ADMIN' && <span className="admin-badge">ADMIN</span>}
+                {user?.role === 'MANAGER' && (
+                  <span className="admin-badge" style={{ background: '#dbeafe', color: '#1e40af' }}>
+                    {user.position || 'ЦИТ'}
+                  </span>
+                )}
               </div>
               <Link to="/" className={isActive('/') ? 'active' : ''}>Главная</Link>
               <Link to="/equipment" className={isActive('/equipment') ? 'active' : ''}>Оборудование</Link>
               <Link to="/employees" className={isActive('/employees') ? 'active' : ''}>Сотрудники</Link>
               <Link to="/acts" className={isActive('/acts') ? 'active' : ''}>Акты</Link>
               <Link to="/history" className={isActive('/history') ? 'active' : ''}>История</Link>
+              {user?.role === 'ADMIN' && (
+                <Link to="/users" className={isActive('/users') ? 'active' : ''}>Пользователи</Link>
+              )}
               {user?.role === 'ADMIN' && (
                 <Link to="/backup" className={isActive('/backup') ? 'active' : ''}>Бэкап</Link>
               )}

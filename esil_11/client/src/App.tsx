@@ -10,6 +10,15 @@ import EmployeeHistory from './pages/EmployeeHistory';
 import Acts from './pages/Acts';
 import History from './pages/History';
 import Backup from './pages/Backup';
+import UserManagement from './pages/UserManagement';
+
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const user = useAuthStore((s) => s.user);
+  if (user?.role !== 'ADMIN') {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
+}
 
 function App() {
   const { token } = useAuthStore();
@@ -28,7 +37,8 @@ function App() {
           <Route path="/employees/:id/history" element={<EmployeeHistory />} />
           <Route path="/acts" element={<Acts />} />
           <Route path="/history" element={<History />} />
-          <Route path="/backup" element={<Backup />} />
+          <Route path="/users" element={<AdminRoute><UserManagement /></AdminRoute>} />
+          <Route path="/backup" element={<AdminRoute><Backup /></AdminRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

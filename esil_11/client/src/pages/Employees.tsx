@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { employeeAPI, importExportAPI } from '../api/api';
 import { EmployeeModal } from '../components/EmployeeModal';
+import { useAuthStore } from '../store/authStore';
 import './Employees.css';
 
 type StatusFilter = 'active' | 'dismissed' | 'all';
@@ -28,6 +29,9 @@ export default function Employees() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<any>(null);
   const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === 'ADMIN';
+  const canAddEmployee = isAdmin || user?.permissions?.canAddEmployee;
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -231,8 +235,8 @@ export default function Employees() {
       <div className="emp-page-header">
         <h1>Сотрудники</h1>
         <div className="emp-header-actions">
-          <button className="emp-btn-export" onClick={handleExport}>↓ Экспорт</button>
-          <button className="emp-btn-add" onClick={() => setIsModalOpen(true)}>+ Добавить</button>
+          {isAdmin && <button className="emp-btn-export" onClick={handleExport}>↓ Экспорт</button>}
+          {canAddEmployee && <button className="emp-btn-add" onClick={() => setIsModalOpen(true)}>+ Добавить</button>}
         </div>
       </div>
 

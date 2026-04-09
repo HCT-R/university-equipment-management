@@ -49,6 +49,10 @@ function fmtDate(d: string) {
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const isAdmin = user?.role === 'ADMIN';
+  const canAddEquipment = isAdmin || user?.permissions?.canAddEquipment;
+  const canAddEmployee = isAdmin || user?.permissions?.canAddEmployee;
+  const canCreateAct = isAdmin || (user?.permissions?.allowedActTypes && user.permissions.allowedActTypes.length > 0);
 
   const queryClient = useQueryClient();
   const [welcomeOpen, setWelcomeOpen] = useState(false);
@@ -172,7 +176,7 @@ export default function Dashboard() {
         {user && (
           <div className="dash-user-badge">
             {user.firstName} {user.lastName}
-            <span className="role">{ROLE_LABEL[user.role] || user.role}</span>
+            <span className="role">{user.position || ROLE_LABEL[user.role] || user.role}</span>
           </div>
         )}
       </div>
@@ -219,11 +223,11 @@ export default function Dashboard() {
 
       {/* --- Quick Actions --- */}
       <div className="dash-actions">
-        <button className="dash-action-btn" onClick={() => setShowEquipModal(true)}>+ Добавить технику</button>
-        <button className="dash-action-btn" onClick={() => setShowEmpModal(true)}>+ Добавить сотрудника</button>
-        <button className="dash-action-btn" onClick={() => setShowActModal(true)}>+ Создать акт</button>
+        {canAddEquipment && <button className="dash-action-btn" onClick={() => setShowEquipModal(true)}>+ Добавить технику</button>}
+        {canAddEmployee && <button className="dash-action-btn" onClick={() => setShowEmpModal(true)}>+ Добавить сотрудника</button>}
+        {canCreateAct && <button className="dash-action-btn" onClick={() => setShowActModal(true)}>+ Создать акт</button>}
         <button className="dash-action-btn" onClick={() => navigate('/equipment')}>Оборудование</button>
-        <button className="dash-action-btn" onClick={() => navigate('/backup')}>Бэкап</button>
+        {isAdmin && <button className="dash-action-btn" onClick={() => navigate('/backup')}>Бэкап</button>}
       </div>
 
       {/* --- Main Grid --- */}

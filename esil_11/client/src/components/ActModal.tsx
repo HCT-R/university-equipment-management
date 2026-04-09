@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { employeeAPI, equipmentAPI, actAPI } from '../api/api';
+import { useAuthStore } from '../store/authStore';
 import { EmployeeModal } from './EmployeeModal';
 import { EquipmentModal } from './EquipmentModal';
 import './Modal.css';
@@ -65,6 +66,18 @@ const CATEGORY_FILTERS = [
 ];
 
 export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
+  const user = useAuthStore((s) => s.user);
+
+  // Build "Фамилия И.О." from current user profile
+  const currentUserName = useMemo(() => {
+    if (!user) return '';
+    const initials = [
+      user.firstName ? user.firstName[0] + '.' : '',
+      user.middleName ? user.middleName[0] + '.' : '',
+    ].join('');
+    return `${user.lastName} ${initials}`.trim();
+  }, [user]);
+
   const [actType, setActType] = useState<'TRANSFER' | 'RETURN' | 'WRITE_OFF' | 'REPAIR'>('TRANSFER');
   const [actDate, setActDate] = useState(new Date().toISOString().split('T')[0]);
   const [actNumber, setActNumber] = useState('');
@@ -79,24 +92,16 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [showEquipmentModal, setShowEquipmentModal] = useState(false);
   const [equipmentSearch, setEquipmentSearch] = useState('');
-  const [showTransferByDropdown, setShowTransferByDropdown] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState('');
 
-  const transferByTemplates = [
-    'Жаншарипов А.Ж',
-    'Мұрсәлім А.С',
-    'Кенесбаев А.Е',
-    'Ералы А.',
-    'Елесеев Е.А'
-  ];
-
   useEffect(() => {
     if (isOpen) {
+      setTransferBy(currentUserName);
       loadData();
     }
-  }, [isOpen]);
+  }, [isOpen, currentUserName]);
 
   const loadData = async () => {
     try {
@@ -153,7 +158,7 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
     setActNumber('');
     setReceiverId('');
     setTransferFrom('');
-    setTransferBy('');
+    setTransferBy(currentUserName);
     setSelectedEquipment([]);
     setNotes('');
     setEquipmentSearch('');
@@ -305,32 +310,16 @@ export const ActModal = ({ isOpen, onClose, onSuccess }: ActModalProps) => {
           {/* ===== Передал через ===== */}
           <div className="form-group">
             <label>Передал через (ответственный сотрудник)</label>
-            <div className="custom-dropdown">
-              <input
-                type="text"
-                value={transferBy}
-                onChange={e => setTransferBy(e.target.value)}
-                onFocus={() => setShowTransferByDropdown(true)}
-                placeholder="Например: инженер ОТОиР — Абаев А."
-                title="Имя человека, передавшего оборудование"
-              />
-              {showTransferByDropdown && (
-                <div className="dropdown-options">
-                  {transferByTemplates.map((name, index) => (
-                    <div
-                      key={index}
-                      className="dropdown-option"
-                      onClick={() => {
-                        setTransferBy(name);
-                        setShowTransferByDropdown(false);
-                      }}
-                    >
-                      {name}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <input
+              type="text"
+              value={transferBy}
+              readOnly
+              title="Автоматически заполняется из вашего профиля"
+              style={{ background: '#f8fafc', cursor: 'default' }}
+            />
+            <span style={{ fontSize: 11, color: '#94a3b8', marginTop: 4, display: 'block' }}>
+              Заполняется автоматически из профиля текущего пользователя
+            </span>
           </div>
 
           {/* ===== Оборудование ===== */}

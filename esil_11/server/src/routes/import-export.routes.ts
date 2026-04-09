@@ -6,7 +6,7 @@ import PizZip from 'pizzip';
 import fs from 'fs';
 import path from 'path';
 import { prisma } from '../index';
-import { authMiddleware } from '../middleware/auth.middleware';
+import { authMiddleware, adminMiddleware, adminOnlyMiddleware } from '../middleware/auth.middleware';
 import logger from '../utils/logger';
 import { PATHS } from '../utils/paths';
 
@@ -15,8 +15,8 @@ const upload = multer({ dest: 'uploads/' });
 
 router.use(authMiddleware);
 
-// Импорт оборудования из Excel
-router.post('/equipment/import', upload.single('file'), async (req: Request, res: Response) => {
+// Импорт оборудования из Excel (ADMIN only)
+router.post('/equipment/import', adminOnlyMiddleware, upload.single('file'), async (req: Request, res: Response) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Файл не предоставлен' });
@@ -81,8 +81,8 @@ router.post('/equipment/import', upload.single('file'), async (req: Request, res
   }
 });
 
-// Экспорт оборудования в Excel
-router.get('/equipment/export', async (req: Request, res: Response) => {
+// Экспорт оборудования в Excel (ADMIN + MANAGER)
+router.get('/equipment/export', adminMiddleware, async (req: Request, res: Response) => {
   try {
     const equipment = await prisma.equipment.findMany({
       include: {
@@ -149,8 +149,8 @@ router.get('/equipment/export', async (req: Request, res: Response) => {
   }
 });
 
-// Экспорт акта в Word
-router.get('/act/:id/export', async (req: Request, res: Response) => {
+// Экспорт акта в Word (ADMIN + MANAGER)
+router.get('/act/:id/export', adminMiddleware, async (req: Request, res: Response) => {
   try {
     const act = await prisma.act.findUnique({
       where: { id: req.params.id },
@@ -241,8 +241,8 @@ router.get('/act/:id/export', async (req: Request, res: Response) => {
   }
 });
 
-// Импорт сотрудников из Excel
-router.post('/employees/import', upload.single('file'), async (req: Request, res: Response) => {
+// Импорт сотрудников из Excel (ADMIN only)
+router.post('/employees/import', adminOnlyMiddleware, upload.single('file'), async (req: Request, res: Response) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Файл не предоставлен' });
@@ -303,8 +303,8 @@ router.post('/employees/import', upload.single('file'), async (req: Request, res
   }
 });
 
-// Экспорт сотрудников в Excel
-router.get('/employees/export', async (req: Request, res: Response) => {
+// Экспорт сотрудников в Excel (ADMIN + MANAGER)
+router.get('/employees/export', adminMiddleware, async (req: Request, res: Response) => {
   try {
     const employees = await prisma.employee.findMany({
       include: {

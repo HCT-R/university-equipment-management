@@ -14,7 +14,18 @@ model User {
   password        String
   firstName       String
   lastName        String
+  middleName      String?  @map("middle_name")
   role            Role     @default(USER)
+  position        String?                                    // Должность: "Инженер", "Системный администратор" и т.д.
+  isActive        Boolean  @default(true) @map("is_active")
+  // Permissions for MANAGER role
+  allowedActTypes     String?  @map("allowed_act_types")      // JSON array: ["TRANSFER","RETURN"]
+  allowedDepartments  String?  @map("allowed_departments")    // JSON array: ["Кафедра ИВТ"]
+  canAddEquipment     Boolean  @default(false) @map("can_add_equipment")
+  canAddEmployee      Boolean  @default(false) @map("can_add_employee")
+  canEditActs         Boolean  @default(false) @map("can_edit_acts")
+  canDeleteActs       Boolean  @default(false) @map("can_delete_acts")
+  canExportActs       Boolean  @default(false) @map("can_export_acts")
   // 2FA (TOTP)
   twoFactorSecret String?  @map("two_factor_secret")
   twoFactorEnabled Boolean @default(false) @map("two_factor_enabled")
@@ -63,6 +74,7 @@ model Equipment {
   status         EquipmentStatus @default(AVAILABLE)
   description    String?
   imageUrl       String?
+  qrCode         String?         @db.Text
   assignedToId   String?
   assignedTo     Employee?       @relation(fields: [assignedToId], references: [id])
   createdAt      DateTime        @default(now())

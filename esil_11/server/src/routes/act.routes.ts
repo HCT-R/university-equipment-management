@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../index';
-import { authMiddleware } from '../middleware/auth.middleware';
+import { authMiddleware, adminMiddleware, loadPermissions, AuthRequest } from '../middleware/auth.middleware';
 import logger from '../utils/logger';
 
 const router = Router();
@@ -41,22 +41,38 @@ router.get('/:id', async (req, res) => {
         },
       },
     });
-    
+
     if (!act) {
       return res.status(404).json({ error: 'Акт не найден' });
     }
-    
+
     res.json(act);
   } catch (error) {
     res.status(500).json({ error: 'Ошибка при получении акта' });
   }
 });
 
-// Создать акт
-router.post('/', async (req, res) => {
+// Создать акт — ADMIN or MANAGER with permissions
+router.post('/', adminMiddleware, loadPermissions, async (req: AuthRequest, res) => {
   try {
     const { actNumber, actType, actDate, receiverId, transferBy, transferFrom, notes, equipment } = req.body;
-    
+    const perms = req.userPermissions!;
+
+    // Check act type permission for MANAGER
+    if (req.userRole !== 'ADMIN') {
+      if (!perms.allowedActTypes.includes(actType)) {
+        return res.status(403).json({ error: `У вас нет права создавать акты типа "${actType}"` });
+      }
+
+      // Check department permission
+      if (perms.allowedDepartments.length > 0) {
+        const receiver = await prisma.employee.findUnique({ where: { id: receiverId } });
+        if (receiver && !perms.allowedDepartments.includes(receiver.department)) {
+          return res.status(403).json({ error: `У вас нет права создавать акты для подразделения "${receiver.department}"` });
+        }
+      }
+    }
+
     // Генерация номера акта, если не указан
     let finalActNumber = actNumber;
     if (!finalActNumber) {
@@ -73,7 +89,7 @@ router.post('/', async (req, res) => {
         return res.status(400).json({ error: `Акт с номером "${finalActNumber}" уже существует` });
       }
     }
-    
+
     const act = await prisma.act.create({
       data: {
         actNumber: finalActNumber,
@@ -100,7 +116,7 @@ router.post('/', async (req, res) => {
         },
       },
     });
-    
+
     // Обновить статус оборудования и создать историю
     for (const item of equipment) {
       if (actType === 'TRANSFER') {
@@ -111,7 +127,7 @@ router.post('/', async (req, res) => {
             status: 'IN_USE',
           },
         });
-        
+
         await prisma.equipmentHistory.create({
           data: {
             equipmentId: item.equipmentId,
@@ -133,7 +149,7 @@ router.post('/', async (req, res) => {
             status: 'AVAILABLE',
           },
         });
-        
+
         await prisma.equipmentHistory.create({
           data: {
             equipmentId: item.equipmentId,
@@ -155,7 +171,7 @@ router.post('/', async (req, res) => {
             status: 'RETIRED',
           },
         });
-        
+
         await prisma.equipmentHistory.create({
           data: {
             equipmentId: item.equipmentId,
@@ -176,7 +192,7 @@ router.post('/', async (req, res) => {
             status: 'IN_REPAIR',
           },
         });
-        
+
         await prisma.equipmentHistory.create({
           data: {
             equipmentId: item.equipmentId,
@@ -192,12 +208,12 @@ router.post('/', async (req, res) => {
         });
       }
     }
-    
+
     res.status(201).json(act);
   } catch (error) {
     const err = error as Error;
-    logger.error('Error creating act:', { 
-      error: err.message, 
+    logger.error('Error creating act:', {
+      error: err.message,
       stack: err.stack,
       url: req.url,
       actData: { type: req.body.type, date: req.body.date }
@@ -206,9 +222,14 @@ router.post('/', async (req, res) => {
   }
 });
 
-// Обновить акт
-router.put('/:id', async (req, res) => {
+// Обновить акт — ADMIN or MANAGER with canEditActs
+router.put('/:id', adminMiddleware, loadPermissions, async (req: AuthRequest, res) => {
   try {
+    const perms = req.userPermissions!;
+    if (req.userRole !== 'ADMIN' && !perms.canEditActs) {
+      return res.status(403).json({ error: 'У вас нет права редактировать акты' });
+    }
+
     const act = await prisma.act.update({
       where: { id: req.params.id },
       data: req.body,
@@ -227,9 +248,14 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// Удалить акт
-router.delete('/:id', async (req, res) => {
+// Удалить акт — ADMIN or MANAGER with canDeleteActs
+router.delete('/:id', adminMiddleware, loadPermissions, async (req: AuthRequest, res) => {
   try {
+    const perms = req.userPermissions!;
+    if (req.userRole !== 'ADMIN' && !perms.canDeleteActs) {
+      return res.status(403).json({ error: 'У вас нет права удалять акты' });
+    }
+
     await prisma.act.delete({
       where: { id: req.params.id },
     });
@@ -239,9 +265,14 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-// Экспорт акта в PDF
-router.get('/:id/pdf', async (req, res) => {
+// Экспорт акта в PDF — ADMIN or MANAGER with canExportActs
+router.get('/:id/pdf', adminMiddleware, loadPermissions, async (req: AuthRequest, res) => {
   try {
+    const perms = req.userPermissions!;
+    if (req.userRole !== 'ADMIN' && !perms.canExportActs) {
+      return res.status(403).json({ error: 'У вас нет права экспортировать акты' });
+    }
+
     const act = await prisma.act.findUnique({
       where: { id: req.params.id },
       include: {
@@ -253,13 +284,13 @@ router.get('/:id/pdf', async (req, res) => {
         },
       },
     });
-    
+
     if (!act) {
       return res.status(404).json({ error: 'Акт не найден' });
     }
 
     const puppeteer = require('puppeteer');
-    const browser = await puppeteer.launch({ 
+    const browser = await puppeteer.launch({
       headless: true,
       args: [
         '--no-sandbox',
@@ -291,61 +322,61 @@ router.get('/:id/pdf', async (req, res) => {
 <head>
   <meta charset="UTF-8">
   <style>
-    body { 
-      font-family: 'Times New Roman', serif; 
-      font-size: 12pt; 
-      line-height: 1.4; 
-      margin: 0; 
+    body {
+      font-family: 'Times New Roman', serif;
+      font-size: 12pt;
+      line-height: 1.4;
+      margin: 0;
       padding: 20px;
     }
-    .header { 
-      text-align: center; 
-      margin-bottom: 30px; 
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
     }
-    .header h1 { 
-      font-size: 16pt; 
-      font-weight: bold; 
-      margin-bottom: 10px; 
+    .header h1 {
+      font-size: 16pt;
+      font-weight: bold;
+      margin-bottom: 10px;
     }
-    .info { 
-      margin-bottom: 30px; 
+    .info {
+      margin-bottom: 30px;
     }
-    .info-row { 
-      margin-bottom: 8px; 
+    .info-row {
+      margin-bottom: 8px;
     }
-    .info-label { 
-      font-weight: bold; 
-      display: inline-block; 
-      min-width: 120px; 
+    .info-label {
+      font-weight: bold;
+      display: inline-block;
+      min-width: 120px;
     }
-    table { 
-      width: 100%; 
-      border-collapse: collapse; 
-      margin: 20px 0; 
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
     }
-    th, td { 
-      border: 1px solid #000; 
-      padding: 6px; 
-      text-align: left; 
+    th, td {
+      border: 1px solid #000;
+      padding: 6px;
+      text-align: left;
       font-size: 10pt;
     }
-    th { 
-      background-color: #f0f0f0; 
-      font-weight: bold; 
+    th {
+      background-color: #f0f0f0;
+      font-weight: bold;
       text-align: center;
     }
-    .signatures { 
-      margin-top: 40px; 
-      display: flex; 
-      justify-content: space-between; 
+    .signatures {
+      margin-top: 40px;
+      display: flex;
+      justify-content: space-between;
     }
-    .signature { 
-      width: 45%; 
+    .signature {
+      width: 45%;
     }
-    .signature-line { 
-      border-bottom: 1px solid #000; 
-      margin: 10px 0; 
-      height: 30px; 
+    .signature-line {
+      border-bottom: 1px solid #000;
+      margin: 10px 0;
+      height: 30px;
     }
     .signature-text {
       font-size: 10pt;
@@ -438,7 +469,7 @@ router.get('/:id/pdf', async (req, res) => {
   </div>
 
   <div style="text-align: center; margin-top: 50px;">
-    <p><strong>Директор ЦИТ:</strong> _________________ Акпаров Ж.А.</p>
+    <p><strong>Директор ЦИТ:</strong> _________________ Жаканов М.А.</p>
     <div class="signature-text" style="margin-top: 10px;">(подпись)</div>
   </div>
 </body>
@@ -446,7 +477,7 @@ router.get('/:id/pdf', async (req, res) => {
     `;
 
     await page.setContent(html, { waitUntil: 'networkidle0' });
-    
+
     const pdf = await page.pdf({
       format: 'A4',
       printBackground: true,
@@ -461,8 +492,8 @@ router.get('/:id/pdf', async (req, res) => {
 
   } catch (error) {
     const err = error as Error;
-    logger.error('Error generating PDF:', { 
-      error: err.message, 
+    logger.error('Error generating PDF:', {
+      error: err.message,
       stack: err.stack,
       url: req.url,
       actId: req.params.id

@@ -12,8 +12,10 @@ import actRoutes from './routes/act.routes';
 import importExportRoutes from './routes/import-export.routes';
 import aiRoutes from './routes/ai.routes';
 import backupRoutes from './routes/backup.routes';
+import userRoutes from './routes/user.routes';
 import twofaRoutes from './routes/twofa.routes'; // Включено обратно с заглушками
 import logger, { httpLoggingMiddleware } from './utils/logger';
+import { sanitizeMiddleware } from './middleware/sanitize.middleware';
 import { PATHS, validatePaths } from './utils/paths';
 import { initSentry, setupSentryErrorHandler } from './utils/sentry';
 import { metricsMiddleware, metricsHandler } from './utils/metrics';
@@ -122,6 +124,9 @@ app.use(httpLoggingMiddleware);
 // Prometheus metrics middleware (before routes)
 app.use(metricsMiddleware);
 
+// Input sanitization — defense-in-depth against SQL/XSS/command injection
+app.use('/api', sanitizeMiddleware);
+
 // Статическая раздача загруженных файлов
 app.use('/uploads', express.static(PATHS.uploads));
 
@@ -133,6 +138,7 @@ app.use('/api/acts', actRoutes);
 app.use('/api/import-export', importExportRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/backup', backupRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/2fa', twofaRoutes); // Включено обратно с заглушками
 
 // Backwards compatibility routes (direct /login, /register)

@@ -29,7 +29,7 @@ api.interceptors.response.use(
 export const authAPI = {
   login: (email: string, password: string) =>
     api.post('/auth/login', { email, password }),
-  register: (data: any) => api.post('/auth/register', data),
+  me: () => api.get('/auth/me'),
 };
 
 export const twofaAPI = {
@@ -44,6 +44,9 @@ export const twofaAPI = {
 export const equipmentAPI = {
   getAll: (params?: any) => api.get('/equipment', { params }),
   getById: (id: string) => api.get(`/equipment/${id}`),
+  getByInventoryNumber: (inventoryNumber: string) =>
+    api.get(`/equipment/by-inventory/${encodeURIComponent(inventoryNumber)}`),
+  getQR: (id: string) => api.get(`/equipment/${id}/qr`),
   create: (data: any) => api.post('/equipment', data),
   update: (id: string, data: any) => api.put(`/equipment/${id}`, data),
   delete: (id: string) => api.delete(`/equipment/${id}`),
@@ -94,6 +97,17 @@ export const importExportAPI = {
   },
   exportEmployees: () =>
     api.get('/import-export/employees/export', { responseType: 'blob' }),
+};
+
+export const userAPI = {
+  getAll: () => api.get('/users'),
+  getById: (id: string) => api.get(`/users/${id}`),
+  create: (data: any) => api.post('/users', data),
+  update: (id: string, data: any) => api.put(`/users/${id}`, data),
+  delete: (id: string) => api.delete(`/users/${id}`),
+  toggleActive: (id: string) => api.patch(`/users/${id}/toggle-active`),
+  resetPassword: (id: string, newPassword: string) =>
+    api.patch(`/users/${id}/reset-password`, { newPassword }),
 };
 
 export default api;

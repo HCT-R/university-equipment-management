@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import QRCode from 'qrcode';
 import { prisma } from '../index';
 import { authMiddleware } from '../middleware/auth.middleware';
 import { validateBody } from '../middleware/validate.middleware';
@@ -10,6 +11,15 @@ import logger from '../utils/logger';
 import { PATHS, getEquipmentImagePath, ensureDirectoryExists } from '../utils/paths';
 
 const router = Router();
+
+// Генерация QR-кода (base64 data URL) из инвентарного номера
+async function generateQRDataUrl(inventoryNumber: string): Promise<string> {
+  return QRCode.toDataURL(inventoryNumber, {
+    width: 300,
+    margin: 1,
+    errorCorrectionLevel: 'H',
+  });
+}
 
 // Настройка multer для загрузки изображений
 const storage = multer.diskStorage({
@@ -109,15 +119,92 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+// Получить оборудование по инвентарному номеру (для сканирования QR)
+router.get('/by-inventory/:inventoryNumber', async (req, res) => {
+  try {
+    const inventoryNumber = req.params.inventoryNumber.trim();
+    const equipment = await prisma.equipment.findUnique({
+      where: { inventoryNumber },
+      include: {
+        assignedTo: true,
+        images: {
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+
+    if (!equipment) {
+      return res.status(404).json({ error: 'Оборудование с данным инвентарным номером не найдено' });
+    }
+
+    res.json(equipment);
+  } catch (error: any) {
+    logger.error('Get equipment by inventory number error:', { error: error.message });
+    res.status(500).json({ error: 'Ошибка при поиске оборудования' });
+  }
+});
+
+// Получить QR-код оборудования (из БД, при отсутствии — генерирует и сохраняет)
+router.get('/:id/qr', async (req, res) => {
+  try {
+    const { format } = req.query;
+    const equipment = await prisma.equipment.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, inventoryNumber: true, name: true, model: true, qrCode: true },
+    });
+
+    if (!equipment) {
+      return res.status(404).json({ error: 'Оборудование не найдено' });
+    }
+
+    // Если QR ещё не сохранён — генерируем и сохраняем (backfill on read)
+    let qrDataUrl = equipment.qrCode;
+    if (!qrDataUrl) {
+      qrDataUrl = await generateQRDataUrl(equipment.inventoryNumber);
+      await prisma.equipment.update({
+        where: { id: equipment.id },
+        data: { qrCode: qrDataUrl },
+      });
+    }
+
+    if (format === 'svg') {
+      const svg = await QRCode.toString(equipment.inventoryNumber, {
+        type: 'svg',
+        margin: 1,
+        width: 300,
+        errorCorrectionLevel: 'H',
+      });
+      res.setHeader('Content-Type', 'image/svg+xml');
+      return res.send(svg);
+    }
+
+    res.json({
+      qrDataUrl,
+      inventoryNumber: equipment.inventoryNumber,
+      name: equipment.name,
+      model: equipment.model,
+    });
+  } catch (error: any) {
+    logger.error('QR generation error:', { equipmentId: req.params.id, error: error.message });
+    res.status(500).json({ error: 'Ошибка при генерации QR-кода' });
+  }
+});
+
 // Создать оборудование
 router.post('/', validateBody(createEquipmentSchema), async (req, res) => {
   try {
     console.log('📝 Creating equipment:', req.body);
-    
+
+    // Генерируем QR-код на основе инвентарного номера
+    const qrCode = await generateQRDataUrl(req.body.inventoryNumber);
+
     const equipment = await prisma.equipment.create({
-      data: req.body,
+      data: {
+        ...req.body,
+        qrCode,
+      },
     });
-    
+
     // Добавить запись в историю
     await prisma.equipmentHistory.create({
       data: {
@@ -127,7 +214,7 @@ router.post('/', validateBody(createEquipmentSchema), async (req, res) => {
         notes: 'Оборудование добавлено в систему',
       },
     });
-    
+
     console.log('✅ Equipment created:', equipment.id);
     res.status(201).json(equipment);
   } catch (error: any) {
@@ -144,11 +231,24 @@ router.post('/', validateBody(createEquipmentSchema), async (req, res) => {
 // Обновить оборудование
 router.put('/:id', validateBody(updateEquipmentSchema), async (req, res) => {
   try {
+    const updateData = { ...req.body };
+
+    // Если инвентарный номер изменяется — регенерируем QR-код
+    if (updateData.inventoryNumber) {
+      const existing = await prisma.equipment.findUnique({
+        where: { id: req.params.id },
+        select: { inventoryNumber: true },
+      });
+      if (existing && existing.inventoryNumber !== updateData.inventoryNumber) {
+        updateData.qrCode = await generateQRDataUrl(updateData.inventoryNumber);
+      }
+    }
+
     const equipment = await prisma.equipment.update({
       where: { id: req.params.id },
-      data: req.body,
+      data: updateData,
     });
-    
+
     // Добавить запись в историю об обновлении
     await prisma.equipmentHistory.create({
       data: {
@@ -158,7 +258,7 @@ router.put('/:id', validateBody(updateEquipmentSchema), async (req, res) => {
         notes: 'Информация об оборудовании обновлена',
       },
     });
-    
+
     res.json(equipment);
   } catch (error) {
     res.status(500).json({ error: 'Ошибка при обновлении оборудования' });

@@ -1,20 +1,31 @@
 import { z } from 'zod';
+import { safeString, SAFE_STRING_MESSAGE } from '../utils/sanitize';
+
+// ==================== Helpers ====================
+
+/** String that rejects SQL/XSS/command injection patterns */
+const safe = (schema: z.ZodString) =>
+  schema.refine(safeString, { message: SAFE_STRING_MESSAGE });
+
+/** Optional safe string (allows undefined/null, validates when present) */
+const safeOptional = (schema: z.ZodString) =>
+  schema.refine(safeString, { message: SAFE_STRING_MESSAGE }).optional().nullable();
 
 // ==================== Auth Schemas ====================
 
 export const loginSchema = z.object({
-  username: z.string()
+  username: safe(z.string()
     .min(3, 'Имя пользователя должно содержать минимум 3 символа')
-    .max(50, 'Имя пользователя слишком длинное'),
+    .max(50, 'Имя пользователя слишком длинное')),
   password: z.string()
     .min(6, 'Пароль должен содержать минимум 6 символов')
     .max(100, 'Пароль слишком длинный'),
 });
 
 export const registerSchema = z.object({
-  username: z.string()
+  username: safe(z.string()
     .min(3, 'Имя пользователя должно содержать минимум 3 символа')
-    .max(50, 'Имя пользователя слишком длинное'),
+    .max(50, 'Имя пользователя слишком длинное')),
   password: z.string()
     .min(6, 'Пароль должен содержать минимум 6 символов')
     .max(100, 'Пароль слишком длинный'),
@@ -25,19 +36,21 @@ export const registerSchema = z.object({
 // ==================== Employee Schemas ====================
 
 export const createEmployeeSchema = z.object({
-  firstName: z.string()
+  firstName: safe(z.string()
     .min(1, 'Имя обязательно')
-    .max(100, 'Имя слишком длинное'),
-  lastName: z.string()
+    .max(100, 'Имя слишком длинное')),
+  lastName: safe(z.string()
     .min(1, 'Фамилия обязательна')
-    .max(100, 'Фамилия слишком длинная'),
-  middleName: z.string().max(100, 'Отчество слишком длинное').optional().nullable(),
-  position: z.string()
+    .max(100, 'Фамилия слишком длинная')),
+  middleName: z.string().max(100, 'Отчество слишком длинное')
+    .refine(v => safeString(v), { message: SAFE_STRING_MESSAGE })
+    .optional().nullable(),
+  position: safe(z.string()
     .min(1, 'Должность обязательна')
-    .max(200, 'Должность слишком длинная'),
-  department: z.string()
+    .max(200, 'Должность слишком длинная')),
+  department: safe(z.string()
     .min(1, 'Подразделение обязательно')
-    .max(200, 'Название подразделения слишком длинное'),
+    .max(200, 'Название подразделения слишком длинное')),
   email: z.preprocess(
     (val) => val === '' || val === null || val === undefined ? undefined : val,
     z.string().email('Некорректный email').optional()
@@ -68,21 +81,22 @@ export const equipmentStatusEnum = z.enum([
 ]);
 
 export const createEquipmentSchema = z.object({
-  inventoryNumber: z.string()
+  inventoryNumber: safe(z.string()
     .min(1, 'Инвентарный номер обязателен')
-    .max(50, 'Инвентарный номер слишком длинный'),
-  name: z.string()
+    .max(50, 'Инвентарный номер слишком длинный'))
+    .transform(val => val.trim()),
+  name: safe(z.string()
     .min(1, 'Название обязательно')
-    .max(200, 'Название слишком длинное'),
+    .max(200, 'Название слишком длинное')),
   type: equipmentTypeEnum,
-  category: z.string().max(100, 'Категория слишком длинная').optional().nullable(),
-  model: z.string().max(200, 'Модель слишком длинная').optional().nullable(),
-  serialNumber: z.string().max(100, 'Серийный номер слишком длинный').optional().nullable(),
-  manufacturer: z.string().max(200, 'Производитель слишком длинный').optional().nullable(),
+  category: safeOptional(z.string().max(100, 'Категория слишком длинная')),
+  model: safeOptional(z.string().max(200, 'Модель слишком длинная')),
+  serialNumber: safeOptional(z.string().max(100, 'Серийный номер слишком длинный')),
+  manufacturer: safeOptional(z.string().max(200, 'Производитель слишком длинный')),
   purchaseDate: z.string().datetime().optional().nullable(),
   price: z.number().positive('Цена должна быть положительной').optional().nullable(),
   status: equipmentStatusEnum.default('AVAILABLE'),
-  description: z.string().max(2000, 'Описание слишком длинное').optional().nullable(),
+  description: safeOptional(z.string().max(2000, 'Описание слишком длинное')),
   employeeId: z.string().uuid('Некорректный ID сотрудника').optional().nullable(),
 });
 
@@ -90,24 +104,24 @@ export const updateEquipmentSchema = createEquipmentSchema.partial();
 
 export const assignEquipmentSchema = z.object({
   employeeId: z.string().uuid('Некорректный ID сотрудника').nullable(),
-  location: z.string().max(200, 'Локация слишком длинная').optional(),
-  notes: z.string().max(1000, 'Примечание слишком длинное').optional(),
+  location: safeOptional(z.string().max(200, 'Локация слишком длинная')),
+  notes: safeOptional(z.string().max(1000, 'Примечание слишком длинное')),
 });
 
 // ==================== Act Schemas ====================
 
 export const createActSchema = z.object({
-  actNumber: z.string()
+  actNumber: safe(z.string()
     .min(1, 'Номер акта обязателен')
-    .max(50, 'Номер акта слишком длинный'),
+    .max(50, 'Номер акта слишком длинный')),
   actDate: z.string().datetime().optional(),
   actType: z.enum(['TRANSFER', 'RETURN', 'WRITE_OFF', 'INVENTORY']),
   fromEmployeeId: z.string().uuid('Некорректный ID сотрудника').optional().nullable(),
   toEmployeeId: z.string().uuid('Некорректный ID сотрудника').optional().nullable(),
   equipmentIds: z.array(z.string().uuid('Некорректный ID оборудования')).min(1, 'Выберите оборудование'),
-  notes: z.string().max(2000, 'Примечание слишком длинное').optional().nullable(),
-  transferBy: z.string().max(200, 'ФИО передающего слишком длинное').optional().nullable(),
-  transferFrom: z.string().max(200, 'Место передачи слишком длинное').optional().nullable(),
+  notes: safeOptional(z.string().max(2000, 'Примечание слишком длинное')),
+  transferBy: safeOptional(z.string().max(200, 'ФИО передающего слишком длинное')),
+  transferFrom: safeOptional(z.string().max(200, 'Место передачи слишком длинное')),
 });
 
 export const updateActSchema = createActSchema.partial();
@@ -115,9 +129,9 @@ export const updateActSchema = createActSchema.partial();
 // ==================== AI Assistant Schema ====================
 
 export const aiQuerySchema = z.object({
-  query: z.string()
+  query: safe(z.string()
     .min(1, 'Запрос не может быть пустым')
-    .max(1000, 'Запрос слишком длинный'),
+    .max(1000, 'Запрос слишком длинный')),
 });
 
 // ==================== Common Schemas ====================
@@ -129,8 +143,12 @@ export const idParamSchema = z.object({
 export const paginationSchema = z.object({
   page: z.string().regex(/^\d+$/).transform(Number).optional(),
   limit: z.string().regex(/^\d+$/).transform(Number).optional(),
-  search: z.string().max(200).optional(),
-  sortBy: z.string().max(50).optional(),
+  search: z.string().max(200)
+    .refine(safeString, { message: SAFE_STRING_MESSAGE })
+    .optional(),
+  sortBy: z.string().max(50)
+    .refine(safeString, { message: SAFE_STRING_MESSAGE })
+    .optional(),
   sortOrder: z.enum(['asc', 'desc']).optional(),
 });
 

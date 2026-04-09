@@ -1,6 +1,7 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
+import { QRCodeSVG } from 'qrcode.react';
 import { equipmentAPI } from '../api/api';
 import axios from 'axios';
 import './EquipmentDetail.css';
@@ -28,6 +29,7 @@ interface Equipment {
   status: string;
   description?: string;
   imageUrl?: string;
+  qrCode?: string;
   images?: EquipmentImage[];
   assignedTo?: {
     id: string;
@@ -128,6 +130,44 @@ export default function EquipmentDetail() {
       alert('Ошибка при установке основного изображения');
     }
   };
+
+  const handlePrintQR = useCallback(() => {
+    if (!equipment) return;
+    const printWindow = window.open('', '_blank', 'width=400,height=500');
+    if (!printWindow) return;
+
+    // Приоритет: сохранённый QR из БД (base64 PNG), fallback — SVG из DOM
+    let qrHtml: string;
+    if (equipment.qrCode) {
+      qrHtml = `<img src="${equipment.qrCode}" alt="QR" style="width:45mm;height:45mm;" />`;
+    } else {
+      const qrSvg = document.getElementById('equipment-qr-svg');
+      qrHtml = qrSvg ? qrSvg.outerHTML : '';
+    }
+
+    printWindow.document.write(`<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>QR - ${equipment.inventoryNumber}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .label { text-align: center; padding: 12mm; width: 60mm; }
+  .label svg { width: 45mm; height: 45mm; }
+  .label img { width: 45mm; height: 45mm; image-rendering: pixelated; }
+  .inv-number { font-size: 14pt; font-weight: bold; margin-top: 3mm; }
+  .eq-name { font-size: 9pt; color: #333; margin-top: 2mm; word-break: break-word; }
+  .eq-model { font-size: 8pt; color: #666; margin-top: 1mm; }
+  @media print { body { margin: 0; } @page { size: 62mm auto; margin: 0; } }
+</style></head><body>
+<div class="label">
+  ${qrHtml}
+  <div class="inv-number">${equipment.inventoryNumber}</div>
+  <div class="eq-name">${equipment.name}</div>
+  ${equipment.model ? `<div class="eq-model">${equipment.model}</div>` : ''}
+</div>
+<script>window.onload=function(){window.print();window.onafterprint=function(){window.close();}}<\/script>
+</body></html>`);
+    printWindow.document.close();
+  }, [equipment]);
 
   const getStatusLabel = (status: string) => {
     const labels: Record<string, string> = {
@@ -348,6 +388,31 @@ export default function EquipmentDetail() {
         </div>
 
         <div className="detail-sidebar">
+          <div className="qr-section">
+            <h3>QR-код оборудования</h3>
+            <div className="qr-code-wrapper">
+              {equipment.qrCode ? (
+                <img
+                  src={equipment.qrCode}
+                  alt={`QR: ${equipment.inventoryNumber}`}
+                  className="qr-code-image"
+                />
+              ) : (
+                <QRCodeSVG
+                  id="equipment-qr-svg"
+                  value={equipment.inventoryNumber}
+                  size={200}
+                  level="H"
+                  marginSize={1}
+                />
+              )}
+            </div>
+            <div className="qr-inventory-number">{equipment.inventoryNumber}</div>
+            <button className="btn-print-qr" onClick={handlePrintQR}>
+              Распечатать QR
+            </button>
+          </div>
+
           <div className="history-section">
             <h3>История изменений</h3>
             {equipment.history && equipment.history.length > 0 ? (

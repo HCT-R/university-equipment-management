@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { equipmentAPI, employeeAPI, importExportAPI, actAPI } from '../api/api';
 import { EquipmentModal } from '../components/EquipmentModal';
+import { useAuthStore } from '../store/authStore';
 import './Equipment.css';
 
 /* ═══════════════════════════════════════
@@ -147,6 +148,9 @@ function TransferModal({ equipItem, onClose, onSuccess }: {
 export default function Equipment() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === 'ADMIN';
+  const canAddEquipment = isAdmin || user?.permissions?.canAddEquipment;
 
   /* --- Modal states --- */
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -394,14 +398,18 @@ export default function Equipment() {
       <div className="page-header">
         <h1>Оборудование</h1>
         <div className="page-actions">
-          <button className="btn btn-secondary" onClick={handleExport}>↓ Экспорт</button>
-          <label className="btn btn-secondary import-label">
-            ↑ Импорт
-            <input type="file" accept=".xlsx,.xls" onChange={handleImport} className="import-input" />
-          </label>
-          <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
-            + Добавить
-          </button>
+          {isAdmin && <button className="btn btn-secondary" onClick={handleExport}>↓ Экспорт</button>}
+          {isAdmin && (
+            <label className="btn btn-secondary import-label">
+              ↑ Импорт
+              <input type="file" accept=".xlsx,.xls" onChange={handleImport} className="import-input" />
+            </label>
+          )}
+          {canAddEquipment && (
+            <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
+              + Добавить
+            </button>
+          )}
         </div>
       </div>
 

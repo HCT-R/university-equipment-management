@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, useMemo, useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { actAPI } from '../api/api';
+import { useAuthStore } from '../store/authStore';
 import { ActModal } from '../components/ActModal';
 import './Acts.css';
 
@@ -9,6 +10,13 @@ type SortField = 'actNumber' | 'actType' | 'actDate' | 'receiver';
 type SortDir = 'asc' | 'desc';
 
 export default function Acts() {
+  const user = useAuthStore((s) => s.user);
+  const isAdmin = user?.role === 'ADMIN';
+  const perms = user?.permissions;
+  const canCreate = isAdmin || (perms?.allowedActTypes && perms.allowedActTypes.length > 0);
+  const canDelete = isAdmin || !!perms?.canDeleteActs;
+  const canExport = isAdmin || !!perms?.canExportActs;
+
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Filters
@@ -312,9 +320,11 @@ export default function Acts() {
       <div className="page-header">
         <h1>Акты передачи</h1>
         <div className="page-actions">
-          <button className="btn btn-primary btn-create-act" onClick={() => setIsModalOpen(true)}>
-            <span className="btn-icon">+</span> Создать акт передачи
-          </button>
+          {canCreate && (
+            <button className="btn btn-primary btn-create-act" onClick={() => setIsModalOpen(true)}>
+              <span className="btn-icon">+</span> Создать акт передачи
+            </button>
+          )}
         </div>
       </div>
 
@@ -394,12 +404,16 @@ export default function Acts() {
       {selectedIds.size > 0 && (
         <div className="bulk-actions-bar">
           <span>Выбрано: {selectedIds.size}</span>
-          <button className="bulk-btn" onClick={handleBulkDownload}>
-            ↓ Скачать PDF
-          </button>
-          <button className="bulk-btn danger" onClick={handleBulkDelete}>
-            Удалить
-          </button>
+          {canExport && (
+            <button className="bulk-btn" onClick={handleBulkDownload}>
+              ↓ Скачать PDF
+            </button>
+          )}
+          {canDelete && (
+            <button className="bulk-btn danger" onClick={handleBulkDelete}>
+              Удалить
+            </button>
+          )}
           <button className="bulk-btn" onClick={() => setSelectedIds(new Set())}>
             ✕ Снять выбор
           </button>
@@ -507,18 +521,22 @@ export default function Acts() {
                       </button>
                       {openMenuId === act.id && (
                         <div className="actions-dropdown" ref={menuRef}>
-                          <button
-                            className="actions-dropdown-item"
-                            onClick={() => { handleExportPDF(act.id, act.actNumber); setOpenMenuId(null); }}
-                          >
-                            <span className="item-icon">↓</span> Скачать PDF
-                          </button>
-                          <button
-                            className="actions-dropdown-item danger"
-                            onClick={() => { handleDeleteAct(act.id, act.actNumber); setOpenMenuId(null); }}
-                          >
-                            <span className="item-icon">✕</span> Удалить
-                          </button>
+                          {canExport && (
+                            <button
+                              className="actions-dropdown-item"
+                              onClick={() => { handleExportPDF(act.id, act.actNumber); setOpenMenuId(null); }}
+                            >
+                              <span className="item-icon">↓</span> Скачать PDF
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              className="actions-dropdown-item danger"
+                              onClick={() => { handleDeleteAct(act.id, act.actNumber); setOpenMenuId(null); }}
+                            >
+                              <span className="item-icon">✕</span> Удалить
+                            </button>
+                          )}
                         </div>
                       )}
                     </td>
@@ -588,12 +606,16 @@ export default function Acts() {
               </div>
 
               <div className="acts-mobile-actions">
-                <button className="bulk-btn" onClick={() => handleExportPDF(act.id, act.actNumber)}>
-                  ↓ PDF
-                </button>
-                <button className="bulk-btn danger" onClick={() => handleDeleteAct(act.id, act.actNumber)}>
-                  Удалить
-                </button>
+                {canExport && (
+                  <button className="bulk-btn" onClick={() => handleExportPDF(act.id, act.actNumber)}>
+                    ↓ PDF
+                  </button>
+                )}
+                {canDelete && (
+                  <button className="bulk-btn danger" onClick={() => handleDeleteAct(act.id, act.actNumber)}>
+                    Удалить
+                  </button>
+                )}
               </div>
             </article>
           ))

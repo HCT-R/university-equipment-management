@@ -190,21 +190,9 @@ cd server
 npm run prisma:studio
 ```
 
-3) Через API (например, curl или Postman):
+3) Через админ-панель после входа:
 
-POST `http://localhost:5000/api/auth/register`
-
-Body (JSON):
-
-```json
-{
-  "email": "admin@university.com",
-  "password": "admin123",
-  "firstName": "Админ",
-  "lastName": "Система",
-  "role": "ADMIN"
-}
-```
+Открытая регистрация отключена. Первого администратора создайте скриптом или через Prisma Studio, затем новых пользователей добавляйте в разделе управления пользователями.
 
 ### 6. Запуск проекта
 
@@ -302,8 +290,8 @@ esil_11/
 ## 🔑 API Endpoints
 
 ### Аутентификация
-- `POST /api/auth/register` - Регистрация
 - `POST /api/auth/login` - Вход
+- `GET /api/auth/me` - Текущий пользователь
 
 ### Оборудование
 - `GET /api/equipment` - Получить все оборудование

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../index';
-import { authMiddleware } from '../middleware/auth.middleware';
+import { authMiddleware, loadPermissions, requirePermission } from '../middleware/auth.middleware';
 import { validateBody, validateParams } from '../middleware/validate.middleware';
 import { createEmployeeSchema, updateEmployeeSchema, idParamSchema } from '../schemas/validation.schemas';
 import logger from '../utils/logger';
@@ -154,7 +154,12 @@ router.get('/:id/history', async (req, res) => {
 });
 
 // Создать сотрудника
-router.post('/', validateBody(createEmployeeSchema), async (req, res) => {
+router.post(
+  '/',
+  loadPermissions,
+  requirePermission('canAddEmployee', 'No permission to add employees'),
+  validateBody(createEmployeeSchema),
+  async (req, res) => {
   try {
     const employee = await prisma.employee.create({
       data: req.body,
@@ -163,7 +168,8 @@ router.post('/', validateBody(createEmployeeSchema), async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: 'Ошибка при создании сотрудника' });
   }
-});
+  }
+);
 
 // Обновить сотрудника
 router.put('/:id', validateBody(updateEmployeeSchema), async (req, res) => {

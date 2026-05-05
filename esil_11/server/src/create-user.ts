@@ -1,34 +1,39 @@
-import axios from 'axios';
-import { log } from './utils/logger';
+import bcrypt from 'bcryptjs';
+import { PrismaClient } from '@prisma/client';
+import logger from './utils/logger';
 
-const API_URL = 'http://localhost:5000/api';
+const prisma = new PrismaClient();
 
-async function createTestUser() {
+async function createAdminUser() {
   try {
-    log.info('Создание тестового пользователя...');
-    
-    const response = await axios.post(`${API_URL}/auth/register`, {
-      email: 'admin@university.com',
-      password: 'admin123',
-      firstName: 'Админ',
-      lastName: 'Системы',
-      role: 'ADMIN'
+    logger.info('Creating default admin user...');
+
+    const hashedPassword = await bcrypt.hash('admin123', 10);
+    const user = await prisma.user.upsert({
+      where: { email: 'admin@university.com' },
+      update: {},
+      create: {
+        email: 'admin@university.com',
+        password: hashedPassword,
+        firstName: 'Admin',
+        lastName: 'System',
+        role: 'ADMIN',
+      },
     });
 
-    log.info('✅ Пользователь успешно создан!');
-    log.info('\n📧 Email: admin@university.com');
-    log.info('🔑 Пароль: admin123');
-    log.info('👤 Роль: ADMIN');
-    log.info('\nТокен:', response.data.token);
+    logger.info('Default admin user is ready', {
+      email: user.email,
+      role: user.role,
+    });
+    logger.info('Password: admin123');
   } catch (error: any) {
-    if (error.response?.data?.error === 'Пользователь уже существует') {
-      console.log('✅ Пользователь уже создан ранее!');
-      console.log('\n📧 Email: admin@university.com');
-      console.log('🔑 Пароль: admin123');
-    } else {
-      log.error('❌ Ошибка:', error.response?.data || error.message);
-    }
+    logger.error('Failed to create default admin user', {
+      error: error.message,
+    });
+    process.exitCode = 1;
+  } finally {
+    await prisma.$disconnect();
   }
 }
 
-createTestUser();
+createAdminUser();

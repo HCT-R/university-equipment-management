@@ -22,17 +22,6 @@ export const loginSchema = z.object({
     .max(100, 'Пароль слишком длинный'),
 });
 
-export const registerSchema = z.object({
-  username: safe(z.string()
-    .min(3, 'Имя пользователя должно содержать минимум 3 символа')
-    .max(50, 'Имя пользователя слишком длинное')),
-  password: z.string()
-    .min(6, 'Пароль должен содержать минимум 6 символов')
-    .max(100, 'Пароль слишком длинный'),
-  email: z.string().email('Некорректный email').optional(),
-  role: z.enum(['ADMIN', 'USER']).default('USER'),
-});
-
 // ==================== Employee Schemas ====================
 
 export const createEmployeeSchema = z.object({
@@ -154,7 +143,6 @@ export const paginationSchema = z.object({
 
 // Type exports
 export type LoginInput = z.infer<typeof loginSchema>;
-export type RegisterInput = z.infer<typeof registerSchema>;
 export type CreateEmployeeInput = z.infer<typeof createEmployeeSchema>;
 export type UpdateEmployeeInput = z.infer<typeof updateEmployeeSchema>;
 export type CreateEquipmentInput = z.infer<typeof createEquipmentSchema>;

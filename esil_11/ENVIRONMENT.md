@@ -18,6 +18,7 @@
 | `NODE_ENV` | Окружение | `development` |
 | `ALLOWED_ORIGINS` | Разрешённые CORS-источники (через запятую) | `http://localhost:3000,http://localhost:5173` |
 | `OPENAI_API_KEY` | Ключ OpenAI API (для AI-ассистента) | _(пусто — AI отключён)_ |
+| `OPENAI_MODEL` | Модель OpenAI для AI-ассистента | `gpt-5-mini` |
 | `LOG_LEVEL` | Уровень логирования Winston | `info` |
 | `SHUTDOWN_TIMEOUT_MS` | Таймаут graceful shutdown (мс) | `15000` |
 
@@ -67,6 +68,7 @@ ALLOWED_ORIGINS=https://equipment.youruni.edu
 
 # === AI (optional) ===
 OPENAI_API_KEY=sk-...
+OPENAI_MODEL=gpt-5-mini
 
 # === SSL (optional) ===
 DOMAIN=equipment.youruni.edu

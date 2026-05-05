@@ -8,6 +8,8 @@ export interface AuthRequest extends Request {
   userPermissions?: {
     allowedActTypes: string[];
     allowedDepartments: string[];
+    canAddEquipment: boolean;
+    canAddEmployee: boolean;
     canEditActs: boolean;
     canDeleteActs: boolean;
     canExportActs: boolean;
@@ -55,6 +57,8 @@ export const loadPermissions = async (req: AuthRequest, res: Response, next: Nex
       req.userPermissions = {
         allowedActTypes: ['TRANSFER', 'RETURN', 'WRITE_OFF', 'REPAIR'],
         allowedDepartments: [],
+        canAddEquipment: true,
+        canAddEmployee: true,
         canEditActs: true,
         canDeleteActs: true,
         canExportActs: true,
@@ -67,6 +71,8 @@ export const loadPermissions = async (req: AuthRequest, res: Response, next: Nex
       select: {
         allowedActTypes: true,
         allowedDepartments: true,
+        canAddEquipment: true,
+        canAddEmployee: true,
         canEditActs: true,
         canDeleteActs: true,
         canExportActs: true,
@@ -80,6 +86,8 @@ export const loadPermissions = async (req: AuthRequest, res: Response, next: Nex
     req.userPermissions = {
       allowedActTypes: user.allowedActTypes ? JSON.parse(user.allowedActTypes) : [],
       allowedDepartments: user.allowedDepartments ? JSON.parse(user.allowedDepartments) : [],
+      canAddEquipment: user.canAddEquipment,
+      canAddEmployee: user.canAddEmployee,
       canEditActs: user.canEditActs,
       canDeleteActs: user.canDeleteActs,
       canExportActs: user.canExportActs,
@@ -89,4 +97,19 @@ export const loadPermissions = async (req: AuthRequest, res: Response, next: Nex
   } catch (error) {
     return res.status(500).json({ error: 'Ошибка загрузки прав доступа' });
   }
+};
+
+export const requirePermission = (
+  permission: keyof NonNullable<AuthRequest['userPermissions']>,
+  errorMessage: string,
+) => (req: AuthRequest, res: Response, next: NextFunction) => {
+  if (req.userRole === 'ADMIN') {
+    return next();
+  }
+
+  if (!req.userPermissions?.[permission]) {
+    return res.status(403).json({ error: errorMessage });
+  }
+
+  next();
 };

@@ -141,7 +141,7 @@ app.use('/api/backup', backupRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/2fa', twofaRoutes); // Включено обратно с заглушками
 
-// Backwards compatibility routes (direct /login, /register)
+// Backwards compatibility route for direct /login
 app.use('/', authRoutes);
 
 // Health check — lightweight liveness probe

@@ -1,6 +1,6 @@
 /**
- * Auth endpoint tests (login / register).
- * Prisma is mocked — no real DB needed.
+ * Auth endpoint tests (login).
+ * Prisma is mocked - no real DB needed.
  */
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
@@ -13,6 +13,8 @@ const mockUser = {
   firstName: 'Test',
   lastName: 'User',
   role: 'ADMIN',
+  isActive: true,
+  twoFactorEnabled: true,
 };
 
 const prismaMock = {
@@ -72,7 +74,20 @@ describe('POST /api/auth/login', () => {
     expect([400, 401]).toContain(res.status);
   });
 
-  it('returns 200 + token for valid credentials', async () => {
+  it('returns 403 for inactive account', async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce({
+      ...mockUser,
+      isActive: false,
+    });
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: mockUser.email, password: 'password123' });
+
+    expect(res.status).toBe(403);
+  });
+
+  it('returns 200 + token for valid credentials when 2FA feature is disabled', async () => {
     prismaMock.user.findUnique.mockResolvedValueOnce(mockUser);
 
     const res = await request(app)
@@ -82,37 +97,5 @@ describe('POST /api/auth/login', () => {
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('token');
     expect(res.body.user).toHaveProperty('email', mockUser.email);
-  });
-});
-
-describe('POST /api/auth/register', () => {
-  beforeEach(() => jest.clearAllMocks());
-
-  it('returns 400 when user already exists', async () => {
-    prismaMock.user.findUnique.mockResolvedValueOnce(mockUser);
-
-    const res = await request(app)
-      .post('/api/auth/register')
-      .send({ email: mockUser.email, password: 'newpassword123' });
-
-    expect(res.status).toBe(400);
-  });
-
-  it('returns 201 for new user registration', async () => {
-    prismaMock.user.findUnique.mockResolvedValueOnce(null);
-    prismaMock.user.create.mockResolvedValueOnce({
-      id: 2,
-      email: 'new@user.com',
-      firstName: null,
-      lastName: null,
-      role: 'USER',
-    });
-
-    const res = await request(app)
-      .post('/api/auth/register')
-      .send({ email: 'new@user.com', password: 'newpassword123' });
-
-    expect(res.status).toBe(201);
-    expect(res.body).toHaveProperty('token');
   });
 });

@@ -33,6 +33,7 @@ services:
       PORT: 5000
       NODE_ENV: development
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}
     volumes:
       - ./server:/app
       - /app/node_modules

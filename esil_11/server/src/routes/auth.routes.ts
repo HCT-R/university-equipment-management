@@ -6,6 +6,7 @@ import { validateBody } from '../middleware/validate.middleware';
 import { z } from 'zod';
 
 const router = Router();
+const isTwoFactorFeatureEnabled = process.env.TWO_FACTOR_ENABLED === 'true';
 
 const authLoginSchema = z.object({
   email: z.string().email('Некорректный email'),
@@ -72,7 +73,7 @@ router.post('/login', (req, res, next) => {
     }
 
     // --- 2FA check ---
-    if (user.twoFactorEnabled) {
+    if (isTwoFactorFeatureEnabled && user.twoFactorEnabled) {
       return res.json({
         requiresTwoFactor: true,
         userId: user.id,

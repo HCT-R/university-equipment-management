@@ -5,6 +5,38 @@ import logger from '../utils/logger';
 
 const router = Router();
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => {
+    const entities: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return entities[char];
+  });
+}
+
+function pdfValue(value: unknown, fallback = '—'): string {
+  const text = String(value ?? '').trim();
+  return escapeHtml(text || fallback);
+}
+
+function receiverFullName(receiver: any): string {
+  return pdfValue([receiver.lastName, receiver.firstName, receiver.middleName].filter(Boolean).join(' '), '');
+}
+
+function receiverInitials(receiver: any): string {
+  const firstInitial = receiver.firstName?.[0] ? `${receiver.firstName[0]}.` : '';
+  const middleInitial = receiver.middleName?.[0] ? `${receiver.middleName[0]}.` : '';
+  return pdfValue(`${receiver.lastName || ''} ${firstInitial}${middleInitial}`.trim(), '');
+}
+
+function safePdfFilename(value: unknown): string {
+  return String(value ?? 'act').replace(/[^a-zA-Z0-9._-]/g, '_') || 'act';
+}
+
 router.use(authMiddleware);
 
 // Получить все акты
@@ -316,6 +348,11 @@ router.get('/:id/pdf', adminMiddleware, loadPermissions, async (req: AuthRequest
       }
     };
 
+    const actTitle = escapeHtml(getActTitle(act.actType, (act as any).transferFrom));
+    const receiverName = receiverFullName(act.receiver);
+    const receiverSignature = receiverInitials(act.receiver);
+    const pdfFilename = safePdfFilename(act.actNumber);
+
     const html = `
 <!DOCTYPE html>
 <html lang="ru">
@@ -387,43 +424,43 @@ router.get('/:id/pdf', adminMiddleware, loadPermissions, async (req: AuthRequest
 </head>
 <body>
   <div class="header">
-    <h1>${getActTitle(act.actType, (act as any).transferFrom)}</h1>
-    <p>№ ${act.actNumber} от ${new Date(act.actDate).toLocaleDateString('ru-RU')}</p>
+    <h1>${actTitle}</h1>
+    <p>№ ${pdfValue(act.actNumber)} от ${new Date(act.actDate).toLocaleDateString('ru-RU')}</p>
   </div>
 
   <div class="info">
     <div class="info-row">
       <span class="info-label">Получатель:</span>
-      <span>${act.receiver.lastName} ${act.receiver.firstName} ${act.receiver.middleName || ''}</span>
+      <span>${receiverName}</span>
     </div>
     <div class="info-row">
       <span class="info-label">Телефон:</span>
-      <span>${act.receiver.phone || '—'}</span>
+      <span>${pdfValue(act.receiver.phone)}</span>
     </div>
     <div class="info-row">
       <span class="info-label">Отдел:</span>
-      <span>${act.receiver.department}</span>
+      <span>${pdfValue(act.receiver.department)}</span>
     </div>
     <div class="info-row">
       <span class="info-label">Должность:</span>
-      <span>${act.receiver.position}</span>
+      <span>${pdfValue(act.receiver.position)}</span>
     </div>
     ${(act as any).transferFrom ? `
     <div class="info-row">
       <span class="info-label">Передается из:</span>
-      <span>${(act as any).transferFrom}</span>
+      <span>${pdfValue((act as any).transferFrom)}</span>
     </div>
     ` : ''}
     ${act.transferBy ? `
     <div class="info-row">
       <span class="info-label">Передал через:</span>
-      <span>${act.transferBy}</span>
+      <span>${pdfValue(act.transferBy)}</span>
     </div>
     ` : ''}
     ${act.notes ? `
     <div class="info-row">
       <span class="info-label">Примечания:</span>
-      <span>${act.notes}</span>
+      <span>${pdfValue(act.notes)}</span>
     </div>
     ` : ''}
   </div>
@@ -444,12 +481,12 @@ router.get('/:id/pdf', adminMiddleware, loadPermissions, async (req: AuthRequest
       ${act.equipment.map((item, index) => `
       <tr>
         <td style="text-align: center;">${index + 1}</td>
-        <td>${item.equipment.name}</td>
-        <td>${item.equipment.category || '—'}</td>
-        <td>${item.equipment.inventoryNumber}</td>
-        <td>${item.equipment.model || '—'}</td>
-        <td>${item.equipment.serialNumber || '—'}</td>
-        <td style="text-align: center;">${item.quantity}</td>
+        <td>${pdfValue(item.equipment.name, '')}</td>
+        <td>${pdfValue(item.equipment.category)}</td>
+        <td>${pdfValue(item.equipment.inventoryNumber, '')}</td>
+        <td>${pdfValue(item.equipment.model)}</td>
+        <td>${pdfValue(item.equipment.serialNumber)}</td>
+        <td style="text-align: center;">${pdfValue(item.quantity)}</td>
       </tr>
       `).join('')}
     </tbody>
@@ -458,12 +495,12 @@ router.get('/:id/pdf', adminMiddleware, loadPermissions, async (req: AuthRequest
   <div class="signatures">
     <div class="signature">
       <p><strong>Передал:</strong></p>
-      <div class="signature-line">${act.actType === 'RETURN' ? `${act.receiver.lastName} ${act.receiver.firstName[0]}.${act.receiver.middleName ? act.receiver.middleName[0] + '.' : ''}` : ''}</div>
+      <div class="signature-line">${act.actType === 'RETURN' ? receiverSignature : ''}</div>
       <div class="signature-text">(подпись)</div>
     </div>
     <div class="signature">
       <p><strong>Принял:</strong></p>
-      <div class="signature-line">${act.actType !== 'RETURN' ? `${act.receiver.lastName} ${act.receiver.firstName[0]}.${act.receiver.middleName ? act.receiver.middleName[0] + '.' : ''}` : ''}</div>
+      <div class="signature-line">${act.actType !== 'RETURN' ? receiverSignature : ''}</div>
       <div class="signature-text">(подпись)</div>
     </div>
   </div>
@@ -487,7 +524,7 @@ router.get('/:id/pdf', adminMiddleware, loadPermissions, async (req: AuthRequest
     await browser.close();
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="act-${act.actNumber}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="act-${pdfFilename}.pdf"`);
     res.send(Buffer.from(pdf));
 
   } catch (error) {

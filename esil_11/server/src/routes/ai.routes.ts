@@ -11,6 +11,7 @@ const router = Router();
 const openai = process.env.OPENAI_API_KEY 
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
+const openaiModel = process.env.OPENAI_MODEL || 'gpt-5-mini';
 
 router.use(authMiddleware);
 
@@ -139,9 +140,9 @@ async function processQuery(query: string) {
   // Если правила не сработали и есть OpenAI
   if (openai) {
     try {
-      const completion = await openai.chat.completions.create({
-        model: 'gpt-3.5-turbo',
-        messages: [
+      const response = await openai.responses.create({
+        model: openaiModel,
+        input: [
           {
             role: 'system',
             content: `Ты - AI-ассистент системы учета оборудования университета. 
@@ -153,12 +154,12 @@ async function processQuery(query: string) {
             content: query,
           },
         ],
-        max_tokens: 200,
+        max_output_tokens: 200,
       });
 
       return {
         type: 'ai_response',
-        message: completion.choices[0].message.content,
+        message: response.output_text,
       };
     } catch (error: any) {
       logger.error('OpenAI error:', {

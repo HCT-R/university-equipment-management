@@ -4,7 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import QRCode from 'qrcode';
 import { prisma } from '../index';
-import { authMiddleware } from '../middleware/auth.middleware';
+import { authMiddleware, loadPermissions, requirePermission } from '../middleware/auth.middleware';
 import { validateBody } from '../middleware/validate.middleware';
 import { createEquipmentSchema, updateEquipmentSchema, assignEquipmentSchema } from '../schemas/validation.schemas';
 import logger from '../utils/logger';
@@ -191,7 +191,12 @@ router.get('/:id/qr', async (req, res) => {
 });
 
 // Создать оборудование
-router.post('/', validateBody(createEquipmentSchema), async (req, res) => {
+router.post(
+  '/',
+  loadPermissions,
+  requirePermission('canAddEquipment', 'No permission to add equipment'),
+  validateBody(createEquipmentSchema),
+  async (req, res) => {
   try {
     console.log('📝 Creating equipment:', req.body);
 
@@ -226,7 +231,8 @@ router.post('/', validateBody(createEquipmentSchema), async (req, res) => {
     });
     res.status(500).json({ error: 'Ошибка при создании оборудования', details: error.message });
   }
-});
+  }
+);
 
 // Обновить оборудование
 router.put('/:id', validateBody(updateEquipmentSchema), async (req, res) => {
